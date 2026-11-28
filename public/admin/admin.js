@@ -1164,6 +1164,8 @@
     if (!f.pagadoTocado) f.pagado = 0; // no se asume que pagó: a veces cobra otra persona (ej. Pao)
     var h = '<button class="enlace" id="volver">← Inventario</button><h2>Cobrar a ' + esc(c.tienda) + "</h2>" +
       '<div class="chips" role="group" aria-label="Cómo contar" style="margin-bottom:10px"><button class="chip" data-modo="quedan" aria-pressed="' + (f.modo === "quedan") + '">Cuento lo que queda</button><button class="chip" data-modo="vendidas" aria-pressed="' + (f.modo !== "quedan") + '">Pongo lo que se vendió</button></div>' +
+      (function () { var hoyN = 0; D.movimientos.forEach(function (m) { if (m.tipo === "consigna" && (m.cliente || "").trim() === c.tienda && m.fecha === D.hoy) hoyN += m.cantidad; });
+        return hoyN ? '<div class="cobro parcial" style="margin:0 0 10px">⚠️ Hoy ya le dejaste <b>' + hoyN + " bolsas nuevas</b>. En «Quedan» cuenta también esas, o mejor: primero cuenta y cobra, y después deja lo nuevo.</div>" : ""; })() +
       '<p class="vacio" style="margin:-4px 0 12px">' + (f.modo === "quedan" ? "Cuenta las bolsas que siguen en la tienda y el sistema calcula cuántas se vendieron. Si te traes algunas de regreso, márcalas en «Regresan» (salen de las que quedan)." : "Pon cuántas se vendieron y cuántas te traes de regreso; las demás se quedan a consigna.") + "</p>" +
       '<button class="btn chico claro" id="todas" style="margin-bottom:12px">' + (f.modo === "quedan" ? "No queda ninguna (se vendieron todas)" : "Se vendieron todas") + "</button>" +
       '<div class="sabores">' + Object.keys(c.items).map(function (id) {
