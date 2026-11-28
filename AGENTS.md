@@ -74,6 +74,7 @@ Panel para Sebas, Paola (Pao, paolardzmq@gmail.com) y Víctor (victor.hernandez.
 - /pago por ciudad: con 2+ ciudades públicas pregunta "¿En qué ciudad?", muestra solo las tiendas de esa ciudad y manda el comprobante al WhatsApp de esa ciudad (dice "Ciudad: …"). `?de=Tienda` elige solo la ciudad de esa tienda; también `?ciudad=id`. Los datos bancarios son los mismos para todas. Caja: una por ciudad + "Todas juntas" como global (decisión de Sebas, 26 nov 2026).
 
 ## Datos (D1)
+- 28 nov 2026: arreglo de una vez `arreglarTortilleria28` (meta `fix_tortilleria_28nov_v1`): la venta de consigna del 28 en Tortilleria Jesus contaba las 35 bolsas recién dejadas (61); se rehízo con lo real (consigna vieja − muestras − 1 rancherito y 3 jícama limón que quedaban = 26). Solo corre si los datos coinciden; si no, guarda la razón en meta.
 - 21 nov 2026: lo registrado como "plátano con sal" era plátano natural; se corrigió una sola vez (meta `fix_platano_sal_v1`).
 - `productos` (12 sabores), `movimientos` (grupo, tipo entrada/venta/tomada/merma, producto, cantidad, precio, cliente, nota, quién, fecha), `gastos` (fecha, categoría, concepto, monto, pagó, nota, registró), `meta` (ajustes en JSON), `equipo`, `codigos`.
 - Bodega = entradas + devoluciones − ventas − tomadas − merma − consigna (los movimientos con `consigna = 1` no tocan bodega). En tienda = consigna − ventas/devoluciones/merma con `consigna = 1` de esa tienda (campo `cliente`).

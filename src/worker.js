@@ -244,6 +244,7 @@ async function db(env) {
       env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('abonos_v1', '1')"),
     ]);
   }
+  await arreglarTortilleria28(env.DB);
   // Sabores nuevos (p. ej. plátano natural) entran solos a una base que ya existía, con su orden.
   await env.DB.batch(PRODUCTOS.flatMap(([id, base, nb, sabor, color], i) => [
     env.DB.prepare("INSERT OR IGNORE INTO productos (id, base, nombre_base, sabor, color, orden) VALUES (?,?,?,?,?,?)").bind(id, base, nb, sabor, color, i),
@@ -870,3 +871,40 @@ export default {
     return res;
   },
 };
+
+
+// Arreglo de una sola vez (28 nov 2026, pedido por Sebas): en la Tortillería Jesus se dejaron 35 bolsas nuevas
+// ANTES de "Pasar a cobrar", y el conteo tomó esas 35 como vendidas (61 en vez de 26). Se rehace la venta del 28
+// con lo real: lo de la consigna vieja − muestras − lo que quedaba (1 rancherito y 3 jícama limón y sal).
+// Solo corre si los datos están exactamente como se vieron; si no, deja la razón en meta y no toca nada.
+async function arreglarTortilleria28(DB) {
+  const LLAVE = "fix_tortilleria_28nov_v1";
+  if (await DB.prepare("SELECT valor FROM meta WHERE llave = ?").bind(LLAVE).first()) return;
+  const marcar = (v) => DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES (?, ?)").bind(LLAVE, v).run();
+  try {
+    const T = "Tortilleria Jesus", DIA = "2026-11-28", QUEDAN = { "jicama-rancherito": 1, "jicama-limon": 3 };
+    const ventas = (await DB.prepare("SELECT * FROM movimientos WHERE tipo = 'venta' AND consigna = 1 AND TRIM(cliente) = ? AND fecha = ?").bind(T, DIA).all()).results;
+    const grupos = [...new Set(ventas.map((v) => v.grupo))];
+    const totalV = ventas.reduce((n, v) => n + v.cantidad, 0);
+    if (grupos.length !== 1 || totalV !== 61) return marcar("omitido: ventas del 28 = " + totalV + " en " + grupos.length + " grupos");
+    const viejas = (await DB.prepare("SELECT producto_id, SUM(cantidad) n, MAX(precio) p FROM movimientos WHERE tipo = 'consigna' AND TRIM(cliente) = ? AND fecha < ? GROUP BY producto_id").bind(T, DIA).all()).results;
+    const totalViejas = viejas.reduce((n, v) => n + v.n, 0);
+    if (totalViejas !== 33) return marcar("omitido: consigna vieja = " + totalViejas);
+    const salen = {};
+    for (const r of (await DB.prepare("SELECT producto_id, SUM(cantidad) n FROM movimientos WHERE consigna = 1 AND tipo IN ('merma', 'devolucion') AND TRIM(cliente) = ? GROUP BY producto_id").bind(T).all()).results) salen[r.producto_id] = r.n;
+    const nuevas = [];
+    for (const v of viejas) {
+      const n = v.n - (salen[v.producto_id] || 0) - (QUEDAN[v.producto_id] || 0);
+      if (n < 0) return marcar("omitido: negativo en " + v.producto_id);
+      if (n > 0) nuevas.push({ id: v.producto_id, n, p: v.p });
+    }
+    const base = ventas[0];
+    await DB.batch([
+      DB.prepare("DELETE FROM movimientos WHERE grupo = ?").bind(base.grupo),
+      DB.prepare("DELETE FROM abonos WHERE grupo = ?").bind(base.grupo),
+      ...nuevas.map((x) => DB.prepare(`INSERT INTO movimientos (grupo, tipo, producto_id, cantidad, precio, cliente, nota, quien, fecha, creado, ciudad, consigna)
+        VALUES (?, 'venta', ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`).bind(base.grupo, x.id, x.n, x.p, base.cliente, base.nota || "", base.quien, DIA, base.creado, base.ciudad || "chihuahua")),
+      DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES (?, ?)").bind(LLAVE, "hecho: " + nuevas.reduce((n, x) => n + x.n, 0) + " vendidas"),
+    ]);
+  } catch (e) { await marcar("error: " + String(e && e.message || e).slice(0, 150)); }
+}
