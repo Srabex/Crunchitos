@@ -964,6 +964,27 @@
     var c = consignas().find(function (x) { return x.tienda === t.tienda; });
     return c ? Object.keys(c.items).map(function (id) { return [nombreProd(id), c.items[id]]; }) : [];
   }
+  // Todo lo que pasó con una tienda, día por día (entregas, vendidas, regresos, muestras y pagos).
+  function visitasTienda(t) {
+    var dias = {}, d = function (f) { return dias[f] = dias[f] || { fecha: f, dejo: 0, dejoV: 0, vend: 0, vendV: 0, reg: 0, mue: 0, pago: 0 }; };
+    (D.movimientos || []).forEach(function (m) {
+      if ((m.cliente || "Sin nombre").trim() !== t.tienda) return;
+      if (m.tipo === "consigna") { var x = d(m.fecha); x.dejo += m.cantidad; x.dejoV += m.cantidad * m.precio; }
+      else if (m.consigna && m.tipo === "venta") { var y = d(m.fecha); y.vend += m.cantidad; y.vendV += m.cantidad * m.precio; }
+      else if (m.consigna && m.tipo === "devolucion") d(m.fecha).reg += m.cantidad;
+      else if (m.consigna && m.tipo === "merma") d(m.fecha).mue += m.cantidad;
+    });
+    (t.abonos || []).forEach(function (a) { d(a.fecha).pago += Number(a.monto) || 0; });
+    return Object.keys(dias).sort().map(function (k) {
+      var x = dias[k], p = [];
+      if (x.dejo) p.push("dejé " + x.dejo + (x.dejo === 1 ? " bolsa" : " bolsas") + " (" + pesos(x.dejoV) + ")");
+      if (x.vend) p.push("se vendieron " + x.vend + " (" + pesos(x.vendV) + ")");
+      if (x.reg) p.push("regresaron " + x.reg);
+      if (x.mue) p.push(x.mue + " de muestra");
+      if (x.pago) p.push("pagaste " + pesos(x.pago));
+      return { fecha: k, texto: p.join(" · ") };
+    });
+  }
   function lineaConsigna(c) {
     return fechaBonita(c.fecha) + ": " + c.dejadas + (c.dejadas === 1 ? " bolsa" : " bolsas") + " a " + pesos(c.precio) + " → " +
       (c.faltan ? (c.cobradas ? "vendió " + c.cobradas + ", " : "") + (c.regresaron ? "regresaron " + c.regresaron + ", " : "") + "siguen en tienda " + c.faltan
@@ -974,9 +995,8 @@
     l.push("🧾 *Cuenta Crunchitos · " + t.tienda + "*");
     l.push(new Date().toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }));
     l.push("");
-    l.push("*Bolsas que te he dejado:*");
-    t.lista.slice().sort(function (a, b) { return (a.fecha || "").localeCompare(b.fecha || ""); }).forEach(function (c) { l.push("• " + lineaConsigna(c)); });
-    l.push("");
+    var vis = visitasTienda(t);
+    if (vis.length) { l.push("*Día por día:*"); vis.forEach(function (v) { l.push("• " + fechaBonita(v.fecha) + ": " + v.texto); }); l.push(""); }
     l.push("📦 Entregado: " + t.dejadas + " bolsas · " + pesos(t.valor));
     l.push("🛒 Vendido: " + t.cobradas + " bolsas · " + pesos(t.cobrado));
     if (t.regresaron) l.push("↩️ Regresaron: " + t.regresaron + " bolsas");
@@ -996,9 +1016,9 @@
   }
   function imagenCuenta(t, btn) {
     var txt = btn.textContent; btn.textContent = "Armando imagen…"; btn.disabled = true;
-    var lista = (t.lista || []).slice().sort(function (a, b) { return (a.fecha || "").localeCompare(b.fecha || ""); });
+    var vis = visitasTienda(t);
     var q = t.faltan ? quedanEnTienda(t) : [];
-    var W = 1080, H = 640 + lista.length * 64 + (q.length ? 90 + q.length * 50 : 0) + 150;
+    var W = 1080, H = 640 + vis.length * 92 + (q.length ? 90 + q.length * 50 : 0) + 150;
     var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var g = cv.getContext("2d"), logo = new Image(); logo.src = "/img/logo.svg";
     var listo = function () {
@@ -1022,14 +1042,15 @@
         g.font = "400 48px 'Bubblegum Sans', sans-serif"; g.fillText(x[1], cx, by + 94);
         g.font = "500 19px Poppins, sans-serif"; g.fillText(x[2], cx, by + 128);
       });
-      var y = 545; g.textAlign = "left"; g.fillStyle = "#9A6A25"; g.font = "700 24px Poppins, sans-serif"; g.fillText("BOLSAS QUE TE HE DEJADO", 70, y);
-      y += 20;
-      lista.forEach(function (c, i) {
-        y += 64; if (i % 2 === 0) { g.fillStyle = "#fff"; rr(g, 50, y - 44, W - 100, 60, 14); g.fill(); }
-        g.fillStyle = "#3B2216"; g.textAlign = "left"; g.font = "600 26px Poppins, sans-serif";
-        g.fillText(fechaBonita(c.fecha) + " · " + c.dejadas + " bolsas a " + pesos(c.precio), 70, y);
-        g.textAlign = "right"; g.fillStyle = c.faltan ? "#D33A2A" : "#2F7D5B"; g.font = "700 24px Poppins, sans-serif";
-        g.fillText(c.faltan ? "en tienda " + c.faltan + (c.cobradas ? " (vendió " + c.cobradas + ")" : "") : "✓ cerrada", W - 70, y);
+      var y = 545; g.textAlign = "left"; g.fillStyle = "#9A6A25"; g.font = "700 24px Poppins, sans-serif"; g.fillText("DÍA POR DÍA", 70, y);
+      y += 10;
+      vis.forEach(function (v, i) {
+        var top = y + 14; y += 92;
+        if (i % 2 === 0) { g.fillStyle = "#fff"; rr(g, 50, top, W - 100, 84, 14); g.fill(); }
+        g.textAlign = "left"; g.fillStyle = "#3B2216"; g.font = "700 26px Poppins, sans-serif"; g.fillText(fechaBonita(v.fecha), 70, top + 36);
+        var tx = v.texto, fs = 22; g.font = "500 " + fs + "px Poppins, sans-serif";
+        while (g.measureText(tx).width > W - 140 && fs > 15) { fs--; g.font = "500 " + fs + "px Poppins, sans-serif"; }
+        g.fillStyle = "#5B4636"; g.fillText(tx, 70, top + 70);
       });
       if (q.length) {
         y += 80; g.textAlign = "left"; g.fillStyle = "#9A6A25"; g.font = "700 24px Poppins, sans-serif"; g.fillText("EN TU TIENDA DEBERÍAN QUEDAR " + t.faltan + " BOLSAS (" + pesos(t.enTienda) + ")", 70, y);
@@ -1140,7 +1161,7 @@
     function total(o) { var n = 0; Object.keys(o).forEach(function (k) { n += o[k] || 0; }); return n; }
     var cta = cuentas()[c.tienda] || { saldo: 0 }, saldoPrev = cta.saldo || 0;
     var hoyVal = Math.round(total(f.vendidas) * (Number(f.precio) || 0) * 100) / 100, debeHoy = Math.max(0, Math.round((saldoPrev + hoyVal) * 100) / 100);
-    if (!f.pagadoTocado) f.pagado = debeHoy;
+    if (!f.pagadoTocado) f.pagado = 0; // no se asume que pagó: a veces cobra otra persona (ej. Pao)
     var h = '<button class="enlace" id="volver">← Inventario</button><h2>Cobrar a ' + esc(c.tienda) + "</h2>" +
       '<div class="chips" role="group" aria-label="Cómo contar" style="margin-bottom:10px"><button class="chip" data-modo="quedan" aria-pressed="' + (f.modo === "quedan") + '">Cuento lo que queda</button><button class="chip" data-modo="vendidas" aria-pressed="' + (f.modo !== "quedan") + '">Pongo lo que se vendió</button></div>' +
       '<p class="vacio" style="margin:-4px 0 12px">' + (f.modo === "quedan" ? "Cuenta las bolsas que siguen en la tienda y el sistema calcula cuántas se vendieron. Si te traes algunas de regreso, márcalas en «Regresan» (salen de las que quedan)." : "Pon cuántas se vendieron y cuántas te traes de regreso; las demás se quedan a consigna.") + "</p>" +
@@ -1156,7 +1177,8 @@
       '<div class="caja" style="margin-top:14px"><div class="rejilla2"><label>Precio por bolsa<input id="lprecio" inputmode="decimal" value="' + esc(f.precio) + '"></label><label>Fecha<input type="date" id="lfecha" value="' + esc(f.fecha) + '" max="' + esc(D.hoy) + '"></label></div>' +
       '<div style="font-size:14px;margin-top:12px;line-height:1.6">' + (saldoPrev < 0 ? "Ya te había pagado " + pesos(-saldoPrev) + " de más (abonos, p. ej. clientes que te transfirieron directo).<br>" : saldoPrev > 0 ? "Ya te debía " + pesos(saldoPrev) + " de antes.<br>" : "") +
         "Vendidas hoy: " + pesos(hoyVal) + " → <b>" + (saldoPrev + hoyVal >= 0 ? "te toca cobrar " + pesos(debeHoy) : "le debes " + pesos(-(saldoPrev + hoyVal))) + "</b></div>" +
-      '<label style="margin-top:10px">¿Cuánto te pagó hoy?<input id="lpagado" inputmode="decimal" value="' + (f.pagado || 0) + '"></label>' +
+      '<label style="margin-top:10px">¿Cuánto te pagó hoy? <small style="font-weight:400">(déjalo en 0 si no te pagó o le paga a otra persona)</small><input id="lpagado" inputmode="decimal" value="' + (f.pagado || 0) + '"></label>' +
+      (debeHoy ? '<button type="button" class="btn chico claro" id="pagotodo" style="margin-top:6px">Me pagó todo: ' + pesos(debeHoy) + "</button>" : "") +
       '<label style="margin-top:10px">Nota (opcional)<input id="lnota" value="' + esc(f.nota) + '" placeholder="Ej. le dejé 10 más"></label><p class="error" id="lerr" style="margin-top:10px"></p></div>' +
       '<div class="barra"><button class="btn verde" id="lguardar">' + (total(f.vendidas) ? "Guardar · " + total(f.vendidas) + " vendidas" : "Guardar") + (total(f.merma) ? " · " + total(f.merma) + " de muestra" : "") + (f.pagado ? " · te paga " + pesos(f.pagado) : "") + (total(f.devueltas) ? " · " + total(f.devueltas) + " regresan" : "") + "</button></div>";
     v.innerHTML = h;
@@ -1194,6 +1216,7 @@
         f[k][id] = n; pintar();
       };
     });
+    var pt = document.getElementById("pagotodo"); if (pt) pt.onclick = function () { leer(); f.pagado = debeHoy; f.pagadoTocado = true; pintar(); };
     ["lprecio", "lfecha", "lnota", "lpagado"].forEach(function (id) { document.getElementById(id).onchange = function () { leer(); pintar(); }; });
     document.getElementById("lguardar").onclick = function () {
       leer();
@@ -1229,7 +1252,7 @@
         '<h3 style="margin:16px 0 8px">Pagos y abonos</h3>' +
         ((D.abonos || []).length ? (D.abonos || []).map(function (a) {
           return '<div class="mov"><div class="cab"><span><span class="pill p-venta">Pago</span> ' + esc(fechaBonita(a.fecha)) + "</span><span>" + esc(nombrePersona(a.quien)) + '</span></div><div class="pie" style="margin-top:6px"><span><b>' + esc(a.tienda) + "</b> · <b>" + pesos(a.monto) + "</b>" + (a.nota ? ' · <span style="color:var(--suave)">' + esc(a.nota) + "</span>" : "") + "</span>" +
-            (a.grupo ? "" : '<button class="btn chico peligro" data-borraabono="' + a.id + '">Borrar</button>') + "</div></div>";
+            '<button class="btn chico peligro" data-borraabono="' + a.id + '">Borrar pago</button>' + "</div></div>";
         }).join("") : "") +
         '<h3 style="margin:16px 0 8px">Bolsas vendidas que registraste</h3>';
     }
