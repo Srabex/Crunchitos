@@ -175,16 +175,14 @@
     return cu;
   }
     // Lo que debe la tienda contando lo que sigue en su tienda (vale su precio mientras no lo regrese) − lo que ya pagó.
+  // Lo que la tienda debe YA = lo vendido al público − lo que ha pagado. Lo que sigue en su tienda (consigna) se muestra aparte:
+  // no es deuda todavía, se paga conforme se venda (decisión de Sebas, 28 nov 2026).
   function resumenCuenta(t) {
-    var total = Math.round((t.enTienda + t.saldo) * 100) / 100;
-    var det = [];
-    if (t.faltan) det.push(t.faltan + (t.faltan === 1 ? " bolsa" : " bolsas") + " en la tienda (" + pesos(t.enTienda) + ")");
-    if (t.saldo > 0) det.push(pesos(t.saldo) + " de lo ya vendido");
-    if (t.saldo < 0) det.push("menos " + pesos(-t.saldo) + " que ya pagó de más");
-    if (total > 0) return { tipo: "debe", monto: total, titulo: t.faltan ? "Pendiente" : "Te debe", det: det.join(" + ").replace(" + menos", ", menos") };
-    if (total < 0) return { tipo: "favor", monto: -total, titulo: "A su favor", det: "ya pagó más de lo que tiene y vendió" };
-    return { tipo: "ok", monto: 0, titulo: "Al corriente", det: "no debe nada" };
+    if (t.saldo > 0) return { tipo: "debe", monto: t.saldo, titulo: "Por pagar" };
+    if (t.saldo < 0) return { tipo: "favor", monto: -t.saldo, titulo: "A su favor" };
+    return { tipo: "ok", monto: 0, titulo: "Al corriente" };
   }
+
   function estadoCobro(c) {
     if (!c) return "";
     var extra = (c.regresaron ? " · regresaron " + c.regresaron : "") + (c.merma ? " · muestra/merma " + c.merma : "");
@@ -1004,9 +1002,9 @@
     if (t.abonos.length) t.abonos.slice().sort(function (a, b) { return (a.fecha || "").localeCompare(b.fecha || ""); }).forEach(function (a) { l.push("   - " + fechaBonita(a.fecha) + ": " + pesos(a.monto) + (a.nota && a.nota !== "Pago al cobrar" ? " (" + a.nota + ")" : "")); });
     l.push("");
     var rc = resumenCuenta(t);
-    if (t.faltan) l.push("En tu tienda siguen " + t.faltan + (t.faltan === 1 ? " bolsa" : " bolsas") + " (" + pesos(t.enTienda) + ")");
-    l.push(rc.tipo === "debe" ? "*Pendiente: " + pesos(rc.monto) + "*" + (t.saldo < 0 ? " (ya con tus " + pesos(-t.saldo) + " de más descontados)" : "") + (t.faltan ? " · si me regresas bolsas, baja" : "")
-      : rc.tipo === "favor" ? "*A tu favor: " + pesos(rc.monto) + "*" : "*✅ Estamos al corriente, no debes nada.*");
+    l.push(rc.tipo === "debe" ? "*💰 Por pagar ya: " + pesos(rc.monto) + "* (de lo que vendiste)"
+      : rc.tipo === "favor" ? "*A tu favor: " + pesos(rc.monto) + "*" : "*✅ De lo vendido estamos al corriente.*");
+    if (t.faltan) l.push("📦 En consigna en tu tienda: " + t.faltan + (t.faltan === 1 ? " bolsa" : " bolsas") + " · " + pesos(t.enTienda) + " (se pagan conforme las vendas)");
     if (t.faltan) {
       var q = quedanEnTienda(t); if (q.length) { l.push(""); l.push("_Deberían quedar:_"); q.forEach(function (x) { l.push("- " + x[1] + " " + x[0]); }); }
       l.push(""); l.push("Me pagas aquí y me mandas el comprobante: " + location.origin + "/pago/?de=" + encodeURIComponent(t.tienda));
@@ -1018,7 +1016,7 @@
     var txt = btn.textContent; btn.textContent = "Armando imagen…"; btn.disabled = true;
     var vis = visitasTienda(t);
     var q = t.faltan ? quedanEnTienda(t) : [];
-    var W = 1080, H = 640 + vis.length * 92 + (q.length ? 90 + q.length * 50 : 0) + 150;
+    var W = 1080, H = 640 + (t.faltan ? 90 : 0) + vis.length * 92 + (q.length ? 90 + q.length * 50 : 0) + 150;
     var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var g = cv.getContext("2d"), logo = new Image(); logo.src = "/img/logo.svg";
     var listo = function () {
@@ -1031,9 +1029,9 @@
       g.font = "500 24px Poppins, sans-serif"; g.fillText(new Date().toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }), W / 2, 284);
       var k = [["Entregado", pesos(t.valor), t.dejadas + " bolsas", "#fff", "#3B2216"], ["Vendido", pesos(t.cobrado), t.cobradas + " bolsas", "#fff", "#3B2216"], ["Pagado", pesos(t.abonado), t.abonos.length + (t.abonos.length === 1 ? " pago" : " pagos"), "#fff", "#2F7D5B"],
         (function () { var rc = resumenCuenta(t);
-          if (rc.tipo === "debe") return ["Pendiente", pesos(rc.monto), t.regresaron ? "ya sin " + t.regresaron + " regresadas" : "por pagar", "#D33A2A", "#fff"];
-          if (rc.tipo === "favor") return ["A tu favor", pesos(rc.monto), "te lo debo", "#2F6F8F", "#fff"];
-          return ["Al corriente", "✓", "no debes nada", "#2F7D5B", "#fff"]; })()];
+          if (rc.tipo === "debe") return ["Por pagar", pesos(rc.monto), "de lo vendido", "#D33A2A", "#fff"];
+          if (rc.tipo === "favor") return ["A tu favor", pesos(rc.monto), "de lo vendido", "#2F6F8F", "#fff"];
+          return ["Al corriente", "✓", "de lo vendido", "#2F7D5B", "#fff"]; })()];
       k.forEach(function (x, i) {
         var cw = 228, bx = 50 + i * (cw + 16), by = 330, cx = bx + cw / 2;
         g.fillStyle = x[3]; rr(g, bx, by, cw, 150, 22); g.fill();
@@ -1042,7 +1040,15 @@
         g.font = "400 48px 'Bubblegum Sans', sans-serif"; g.fillText(x[1], cx, by + 94);
         g.font = "500 19px Poppins, sans-serif"; g.fillText(x[2], cx, by + 128);
       });
-      var y = 545; g.textAlign = "left"; g.fillStyle = "#9A6A25"; g.font = "700 24px Poppins, sans-serif"; g.fillText("DÍA POR DÍA", 70, y);
+      var y = 545;
+      if (t.faltan) {
+        g.fillStyle = "#F3E3BF"; rr(g, 50, 500, W - 100, 72, 18); g.fill();
+        g.textAlign = "center"; g.fillStyle = "#3B2216"; g.font = "700 26px Poppins, sans-serif";
+        g.fillText("📦 En consigna en tu tienda: " + t.faltan + " bolsas · " + pesos(t.enTienda), W / 2, 535);
+        g.font = "500 19px Poppins, sans-serif"; g.fillStyle = "#5B4636"; g.fillText("Se pagan conforme las vendas", W / 2, 562);
+        y += 90;
+      }
+      g.textAlign = "left"; g.fillStyle = "#9A6A25"; g.font = "700 24px Poppins, sans-serif"; g.fillText("DÍA POR DÍA", 70, y);
       y += 10;
       vis.forEach(function (v, i) {
         var top = y + 14; y += 92;
@@ -1263,9 +1269,10 @@
       var lista = Object.keys(cu).map(function (k) { return cu[k]; }).sort(function (a, b) { return b.porCobrar - a.porCobrar; });
       if (lista.length) h += '<h3 style="margin:4px 0 8px">Cuenta por tienda</h3>' + lista.map(function (t) {
         var rc = resumenCuenta(t);
-        var tag = rc.tipo === "debe" ? '<div class="cobro pend">⏳ <b>' + rc.titulo + " " + pesos(rc.monto) + "</b>: " + esc(rc.det) + (t.faltan ? ". Si regresa bolsas, baja." : "") + "</div>"
-          : rc.tipo === "favor" ? '<div class="cobro parcial">🤝 <b>A su favor ' + pesos(rc.monto) + "</b>: " + rc.det + "</div>"
-          : '<div class="cobro ok">✅ <b>Al corriente</b>: no debe nada</div>';
+        var tag = (rc.tipo === "debe" ? '<div class="cobro pend">💰 <b>Por pagar ya: ' + pesos(rc.monto) + "</b> de lo que vendió</div>"
+          : rc.tipo === "favor" ? '<div class="cobro parcial">🤝 <b>A su favor ' + pesos(rc.monto) + "</b>: ha pagado más de lo vendido que tienes registrado (al contar se acomoda)</div>"
+          : '<div class="cobro ok">✅ <b>Al corriente</b> con lo que vendió</div>') +
+          (t.faltan ? '<div class="cobro" style="background:#F3ECDD;color:#5B4636">📦 <b>En consigna: ' + t.faltan + (t.faltan === 1 ? " bolsa" : " bolsas") + " · " + pesos(t.enTienda) + "</b>. Siguen en su tienda; se pagan conforme se vendan.</div>" : "");
         return '<div class="mov"><div style="font-weight:700;font-size:16px">' + esc(t.tienda) + '</div>' +
           '<div style="font-size:14px;margin-top:6px;line-height:1.6">📦 Entregado: <b>' + t.dejadas + " bolsas · " + pesos(t.valor) + "</b> <span style=\"color:var(--suave)\">(" + t.n + (t.n === 1 ? " consigna" : " consignas") + ")</span><br>" +
           "🛒 Vendido: <b>" + t.cobradas + " bolsas · " + pesos(t.cobrado) + "</b><br>" +
