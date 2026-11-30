@@ -734,6 +734,15 @@ async function api(req, env, url) {
       st.push(D.prepare("UPDATE movimientos SET precio = ? WHERE grupo = ?").bind(precio, mEnt[1]));
     }
     if (como === "consigna") st.push(D.prepare("INSERT OR IGNORE INTO remisiones (grupo, telefono, creado) VALUES (?, '', ?)").bind(mEnt[1], Date.now()));
+    if (como === "consigna") {
+      // El anticipo del apartado pasa a ser un pago (abono) de esa tienda/persona, para que no se pierda de la caja ni de su cuenta.
+      const ap = await D.prepare("SELECT cliente, quien, ciudad, COALESCE(SUM(anticipo), 0) ant FROM movimientos WHERE grupo = ? AND tipo = 'apartado'").bind(mEnt[1]).first();
+      if (ap && ap.ant > 0) {
+        st.push(D.prepare("INSERT INTO abonos (tienda, monto, fecha, nota, quien, grupo, ciudad, creado, cobro) VALUES (?,?,?,?,?,?,?,?,?)")
+          .bind(String(ap.cliente || "").trim(), ap.ant, fecha, "Anticipo del apartado", yo, mEnt[1], ap.ciudad || "chihuahua", Date.now(), ap.quien || yo));
+        st.push(D.prepare("UPDATE movimientos SET anticipo = 0 WHERE grupo = ?").bind(mEnt[1]));
+      }
+    }
     await D.batch(st);
     return json({ ok: true, grupo: mEnt[1] });
   }
