@@ -238,7 +238,7 @@
       if (d._status === 401) { D = null; pintarLogin(); return; }
       if (!d.ok) { app.innerHTML = '<p class="cargando">' + esc(d.error || "No se pudo cargar.") + ' <button class="enlace" id="re">Reintentar</button></p>'; document.getElementById("re").onclick = cargar; return; }
       D = d; D.hoy = hoyLocal() > d.hoy ? hoyLocal() : d.hoy;
-      D.movTodos = d.movimientos; D.gasTodos = d.gastos || []; D.ptsTodos = d.puntos || []; D.aboTodos = d.abonos || [];
+      D.movTodos = d.movimientos; D.gasTodos = d.gastos || []; D.ptsTodos = d.puntos || []; D.aboTodos = d.abonos || []; D.entTodos = d.entregas || [];
       D.ciudades = d.ciudades || [];
       if (!ciudad || (ciudad !== "todas" && !D.ciudades.some(function (c) { return c.id === ciudad; }))) ciudad = d.miCiudad || (D.ciudades[0] || {}).id || "chihuahua";
       filtrarCiudad();
@@ -248,7 +248,7 @@
 
   function filtrarCiudad() {
     var es = function (x) { return ciudad === "todas" || (x.ciudad || "chihuahua") === ciudad; };
-    D.movimientos = D.movTodos.filter(es); D.gastos = D.gasTodos.filter(es); D.puntos = D.ptsTodos.filter(es); D.abonos = (D.aboTodos || []).filter(es);
+    D.movimientos = D.movTodos.filter(es); D.gastos = D.gasTodos.filter(es); D.puntos = D.ptsTodos.filter(es); D.abonos = (D.aboTodos || []).filter(es); D.entregas = (D.entTodos || []).filter(es);
   }
   function variasCiudades() { return D && D.ciudades && D.ciudades.length > 1; }
   function nombreCiudad(id) { if (id === "todas") return "Todas las ciudades"; var c = (D.ciudades || []).find(function (x) { return x.id === id; }); return c ? c.nombre : id; }
@@ -370,11 +370,23 @@
     D.movimientos.forEach(function (m) { if (m.tipo === "venta" && !m.consigna) sumT(m.quien, m.cantidad * m.precio); if (m.tipo === "apartado" && m.anticipo) sumT(m.quien, Number(m.anticipo) || 0); });
     (D.abonos || []).forEach(function (a) { sumT(a.cobro || a.quien, Number(a.monto) || 0); });
     (D.gastos || []).forEach(function (g) { if (g.pago === "caja") sumT(g.quien, -g.monto); });
+    (D.entregas || []).forEach(function (e) { sumT(e.de, -(Number(e.monto) || 0)); sumT(e.a, Number(e.monto) || 0); });
     var tieneK = Object.keys(tiene).filter(function (k) { return Math.abs(tiene[k]) >= 1; });
     var cajaH = '<div class="kpis" style="margin-bottom:16px">' +
       '<div class="kpi verde"><span>En caja (en teoría)</span><strong>' + pesos(cobrado - deCaja) + "</strong><small>cobrado " + pesos(cobrado) + (antic ? " (incluye " + pesos(antic) + " de anticipos)" : "") + " − gastos de caja " + pesos(deCaja) + "</small></div>" +
       '<div class="kpi"><span>Por cobrar</span><strong>' + pesos(pc + apV) + "</strong><small>" + (pcB ? num(pcB) + " bolsas a consigna en " + pcT.length + (pcT.length === 1 ? " tienda" : " tiendas") : "nada a consigna") + (apB ? " · " + num(apB) + " apartadas" : "") + "</small></div>" +
-      (tieneK.length > 1 || (tieneK.length === 1 && tieneK[0] !== D.dueno) ? '<div class="kpi" style="grid-column:1/-1"><span>¿Quién tiene el dinero? (en teoría)</span><small style="font-size:15px">' + tieneK.sort(function (a, b) { return tiene[b] - tiene[a]; }).map(function (k) { return esc(nombrePersona(k)) + ": <b>" + pesos(tiene[k]) + "</b>"; }).join(" · ") + "</small></div>" : "") +
+      (tieneK.length > 1 || (tieneK.length === 1 && tieneK[0] !== D.dueno) || (D.entregas || []).length ? '<div class="kpi" style="grid-column:1/-1"><span>¿Quién tiene el dinero? (en teoría)</span><small style="font-size:15px">' + (tieneK.length ? tieneK.sort(function (a, b) { return tiene[b] - tiene[a]; }).map(function (k) { return esc(nombrePersona(k)) + ": <b>" + pesos(tiene[k]) + "</b>"; }).join(" · ") : "Nadie tiene dinero pendiente.") + "</small>" +
+        ((D.equipo || []).length ? '<div style="margin-top:10px"><button class="btn chico claro" id="entbtn">💸 Entregué dinero a…</button></div>' +
+          '<div id="entbox" hidden style="margin-top:10px"><div class="fila" style="gap:6px;align-items:flex-end;flex-wrap:wrap">' +
+          '<label style="flex:1;margin:0;min-width:120px">¿Quién entregó?' + selCobro("entde") + '</label>' +
+          '<label style="flex:1;margin:0;min-width:120px">¿A quién?' + selCobro("enta") + '</label>' +
+          '<label style="flex:1;margin:0;min-width:100px">¿Cuánto?<input id="entmonto" inputmode="decimal" placeholder="$0"></label>' +
+          '<label style="flex:2;margin:0;min-width:140px">Nota<input id="entnota" placeholder="Ej. cobro de la tortillería"></label></div>' +
+          '<div class="fila" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn chico claro" id="enttodo"></button><button class="btn chico verde" id="entok">Guardar entrega</button></div></div>' : "") +
+        ((D.entregas || []).length ? '<div style="margin-top:10px;font-size:13px;line-height:1.7">' + D.entregas.slice(0, 5).map(function (e) {
+          return esc(fechaBonita(e.fecha)) + ": " + esc(nombrePersona(e.de)) + " → " + esc(nombrePersona(e.a)) + " <b>" + pesos(e.monto) + "</b>" + (e.nota ? " (" + esc(e.nota) + ")" : "") +
+            ' <button class="enlace" data-borraent="' + e.id + '">Borrar</button>';
+        }).join("<br>") + "</div>" : "") + "</div>" : "") +
       (deudas.length ? '<div class="kpi" style="grid-column:1/-1"><span>Se le debe por gastos que pagó de su bolsa</span><small style="font-size:15px">' + deudas.map(function (k) { return esc(nombrePersona(k)) + ": <b>" + pesos(debe[k]) + "</b>"; }).join(" · ") + "</small></div>" : "") +
       "</div>";
     h = h.replace('<div class="chips" role="group" aria-label="Periodo"', cajaH + '<div class="chips" role="group" aria-label="Periodo"');
@@ -422,6 +434,34 @@
       return "<tr><td>" + esc(c) + "</td><td class=num>" + num(porCliente[c].b) + " bolsas</td><td class=num>" + pesos(porCliente[c].d) + "</td></tr>";
     }).join("") + "</tbody></table>" : '<p class="vacio">Cuando pongas el nombre del cliente en la venta, aquí ves quién te compra más.</p>') + "</div>";
     v.innerHTML = h;
+    (function () {
+      var bt = document.getElementById("entbtn"); if (!bt) return;
+      var box = document.getElementById("entbox"), de = document.getElementById("entde"), a = document.getElementById("enta"), mo = document.getElementById("entmonto"), todo = document.getElementById("enttodo");
+      // Por defecto: quien usa el panel entrega a Sebas (si es Sebas, recibe de la primera persona del equipo que tenga dinero).
+      if (D.yo === D.dueno) { var otro = tieneK.filter(function (k) { return k !== D.dueno && tiene[k] > 0; })[0] || ((D.equipo || [])[0] || {}).email; if (otro) de.value = otro; a.value = D.dueno; }
+      else a.value = D.dueno;
+      var pinta = function () { var t = Math.round((tiene[de.value] || 0) * 100) / 100; todo.hidden = !(t > 0); todo.textContent = "Todo lo que tiene: " + pesos(t); todo.setAttribute("data-v", t); };
+      de.onchange = pinta; pinta();
+      todo.onclick = function () { mo.value = todo.getAttribute("data-v"); };
+      bt.onclick = function () { box.hidden = !box.hidden; if (!box.hidden) mo.focus(); };
+      document.getElementById("entok").onclick = function () {
+        var b = this, monto = parseFloat(String(mo.value).replace(/[$,\s]/g, "")) || 0;
+        if (!(monto > 0)) { aviso("Pon cuánto dinero entregó", true); mo.focus(); return; }
+        if (de.value === a.value) { aviso("Quien entrega y quien recibe tienen que ser distintos", true); return; }
+        if (ciudad === "todas" && variasCiudades()) { aviso("Elige primero la ciudad arriba", true); return; }
+        b.disabled = true;
+        api("POST", "/entregas", { de: de.value, a: a.value, monto: monto, nota: document.getElementById("entnota").value, fecha: D.hoy }).then(function (r) {
+          b.disabled = false; if (!r.ok) { aviso(r.error || "No se pudo.", true); return; }
+          aviso(nombrePersona(de.value) + " entregó " + pesos(monto) + " a " + nombrePersona(a.value)); cargar();
+        });
+      };
+    })();
+    v.querySelectorAll("[data-borraent]").forEach(function (b) {
+      b.onclick = function () {
+        if (b.getAttribute("data-ok") !== "1") { b.setAttribute("data-ok", "1"); b.textContent = "¿Seguro? Toca otra vez"; return; }
+        api("DELETE", "/entregas/" + b.getAttribute("data-borraent")).then(function (r) { if (!r.ok) { aviso(r.error || "No se pudo.", true); return; } aviso("Entrega borrada"); cargar(); });
+      };
+    });
     var nomPer = { hoy: "Hoy", "7": "Últimos 7 días", "30": "Últimos 30 días", mes: "Este mes", todo: "Desde el inicio" }[periodo] || "";
     document.getElementById("repimg").onclick = function () {
       var cs = consignas(), tn = 0; cs.forEach(function (c) { tn += c.bolsas; });

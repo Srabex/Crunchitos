@@ -249,6 +249,10 @@ async function db(env) {
     try { await env.DB.prepare("ALTER TABLE abonos ADD COLUMN cobro TEXT NOT NULL DEFAULT ''").run(); } catch (e) { /* ya existe */ }
     await env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_abono_cobro', '1')").run();
   }
+  // Entregas de dinero entre el equipo (Pao cobra y le entrega a Sebas). No cambian la caja, solo "¿Quién tiene el dinero?".
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS entregas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, de TEXT NOT NULL, a TEXT NOT NULL, monto REAL NOT NULL, fecha TEXT NOT NULL,
+    nota TEXT NOT NULL DEFAULT '', quien TEXT NOT NULL DEFAULT '', ciudad TEXT NOT NULL DEFAULT 'chihuahua', creado INTEGER NOT NULL)`).run();
   await arreglarTortilleria28(env.DB);
   // Sabores nuevos (p. ej. plátano natural) entran solos a una base que ya existía, con su orden.
   await env.DB.batch(PRODUCTOS.flatMap(([id, base, nb, sabor, color], i) => [
@@ -384,6 +388,7 @@ async function datos(D, yo) {
   ]);
   const rem = await D.prepare("SELECT * FROM remisiones").all();
   const abo = await D.prepare("SELECT * FROM abonos ORDER BY fecha DESC, creado DESC").all();
+  const ent = await D.prepare("SELECT * FROM entregas ORDER BY fecha DESC, creado DESC").all();
   const pts = await D.prepare("SELECT id, nombre, direccion, mapa, creado, ciudad, length(foto) AS tieneFoto FROM puntos ORDER BY creado").all();
   const eqC = await D.prepare("SELECT email, ciudad FROM equipo").all();
   return {
@@ -401,6 +406,7 @@ async function datos(D, yo) {
     gastos: gas.results,
     remisiones: rem.results,
     abonos: abo.results,
+    entregas: ent.results,
     puntos: pts.results,
     equipoCiudad: Object.fromEntries(eqC.results.map((e) => [e.email, e.ciudad])),
   };
@@ -686,6 +692,21 @@ async function api(req, env, url) {
   const mAbo = /^\/abonos\/(\d+)$/.exec(ruta);
   if (mAbo && metodo === "DELETE") {
     await D.prepare("DELETE FROM abonos WHERE id = ?").bind(Number(mAbo[1])).run();
+    return json({ ok: true });
+  }
+  if (ruta === "/entregas" && metodo === "POST") {
+    const monto = Math.round((Number(body.monto) || 0) * 100) / 100;
+    if (!Number.isFinite(monto) || monto <= 0 || monto > 1000000) return error("Pon cuánto dinero entregó.");
+    const de = await cobroDe(D, { cobro: body.de }, yo), a = await cobroDe(D, { cobro: body.a }, yo);
+    if (de === a) return error("Quien entrega y quien recibe tienen que ser distintos.");
+    const fecha = esFecha(body.fecha) ? body.fecha : hoyChihuahua();
+    await D.prepare("INSERT INTO entregas (de, a, monto, fecha, nota, quien, ciudad, creado) VALUES (?,?,?,?,?,?,?,?)")
+      .bind(de, a, monto, fecha, texto(body.nota, 200), yo, await ciudadDe(D, body, yo), Date.now()).run();
+    return json({ ok: true });
+  }
+  const mEntD = /^\/entregas\/(\d+)$/.exec(ruta);
+  if (mEntD && metodo === "DELETE") {
+    await D.prepare("DELETE FROM entregas WHERE id = ?").bind(Number(mEntD[1])).run();
     return json({ ok: true });
   }
   if (ruta === "/ajuste" && metodo === "POST") return ajustarConteo(D, yo, body);
