@@ -371,11 +371,13 @@
     (D.abonos || []).forEach(function (a) { sumT(a.cobro || a.quien, Number(a.monto) || 0); });
     (D.gastos || []).forEach(function (g) { if (g.pago === "caja") sumT(g.quien, -g.monto); });
     (D.entregas || []).forEach(function (e) { sumT(e.de, -(Number(e.monto) || 0)); sumT(e.a, Number(e.monto) || 0); });
-    var tieneK = Object.keys(tiene).filter(function (k) { return Math.abs(tiene[k]) >= 1; });
+    var tieneK = [D.dueno].concat((D.equipo || []).map(function (e) { return e.email; }));
+    Object.keys(tiene).forEach(function (k) { if (tieneK.indexOf(k) < 0 && Math.abs(tiene[k]) >= 1) tieneK.push(k); });
+    tieneK.sort(function (a, b) { return (tiene[b] || 0) - (tiene[a] || 0); });
     var cajaH = '<div class="kpis" style="margin-bottom:16px">' +
       '<div class="kpi verde"><span>En caja (en teoría)</span><strong>' + pesos(cobrado - deCaja) + "</strong><small>cobrado " + pesos(cobrado) + (antic ? " (incluye " + pesos(antic) + " de anticipos)" : "") + " − gastos de caja " + pesos(deCaja) + "</small></div>" +
       '<div class="kpi"><span>Por cobrar</span><strong>' + pesos(pc + apV) + "</strong><small>" + (pcB ? num(pcB) + " bolsas a consigna en " + pcT.length + (pcT.length === 1 ? " tienda" : " tiendas") : "nada a consigna") + (apB ? " · " + num(apB) + " apartadas" : "") + "</small></div>" +
-      (tieneK.length > 1 || (tieneK.length === 1 && tieneK[0] !== D.dueno) || (D.entregas || []).length ? '<div class="kpi" style="grid-column:1/-1"><span>¿Quién tiene el dinero? (en teoría)</span><small style="font-size:15px">' + (tieneK.length ? tieneK.sort(function (a, b) { return tiene[b] - tiene[a]; }).map(function (k) { return esc(nombrePersona(k)) + ": <b>" + pesos(tiene[k]) + "</b>"; }).join(" · ") : "Nadie tiene dinero pendiente.") + "</small>" +
+      (tieneK.length > 1 ? '<div class="kpi" style="grid-column:1/-1"><span>¿Quién tiene el dinero? (en teoría)</span><small style="font-size:15px">' + tieneK.map(function (k) { return esc(nombrePersona(k)) + ": <b>" + pesos(tiene[k] || 0) + "</b>"; }).join(" · ") + "</small>" +
         ((D.equipo || []).length ? '<div style="margin-top:10px"><button class="btn chico claro" id="entbtn">💸 Entregué dinero a…</button></div>' +
           '<div id="entbox" hidden style="margin-top:10px"><div class="fila" style="gap:6px;align-items:flex-end;flex-wrap:wrap">' +
           '<label style="flex:1;margin:0;min-width:120px">¿Quién entregó?' + selCobro("entde") + '</label>' +
@@ -475,6 +477,7 @@
         gastosCat: cats.map(function (c) { return [CAT[c] || c, porCat[c]]; }),
         quien: Object.keys(porPersona).map(function (q) { return [nombrePersona(q), porPersona[q].b, porPersona[q].d]; }),
         debe: deudas.map(function (k) { return [nombrePersona(k), debe[k]]; }),
+        tiene: tieneK.length > 1 ? tieneK.map(function (k) { return [nombrePersona(k), tiene[k] || 0]; }) : [],
         bajos: bajos.map(function (p) { return p.nombre_base + " " + p.sabor + " (" + st[p.id] + ")"; })
       }, this);
     };
@@ -935,7 +938,7 @@
   function imagenReporte(r, btn) {
     var txt = btn.textContent; btn.textContent = "Armando…"; btn.disabled = true;
     var W = 1080, lin = 52;
-    var secciones = [["Ventas por precio", r.precios.map(function (x) { return [x[0], x[1] + (x[1] === 1 ? " bolsa" : " bolsas"), pesos(x[2])]; })],
+    var secciones = [["En caja: ¿quién lo tiene?", (r.tiene || []).map(function (x) { return [x[0], "", pesos(x[1])]; })], ["Ventas por precio", r.precios.map(function (x) { return [x[0], x[1] + (x[1] === 1 ? " bolsa" : " bolsas"), pesos(x[2])]; })],
       ["Lo que más se vende", r.sabores.map(function (x) { return [x[0], "", x[1] + (x[1] === 1 ? " bolsa" : " bolsas"), x[2]]; })],
       ["Gastos", r.gastosCat.map(function (x) { return [x[0], "", pesos(x[1])]; })],
       ["Quién vendió", r.quien.map(function (x) { return [x[0], x[1] + (x[1] === 1 ? " bolsa" : " bolsas"), pesos(x[2])]; })]];
