@@ -244,6 +244,11 @@ async function db(env) {
       env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('abonos_v1', '1')"),
     ]);
   }
+  // Quién cobró cada pago (quién tiene el dinero). Vacío = el que lo registró.
+  if (!(await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'mig_abono_cobro'").first())) {
+    try { await env.DB.prepare("ALTER TABLE abonos ADD COLUMN cobro TEXT NOT NULL DEFAULT ''").run(); } catch (e) { /* ya existe */ }
+    await env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_abono_cobro', '1')").run();
+  }
   await arreglarTortilleria28(env.DB);
   // Sabores nuevos (p. ej. plátano natural) entran solos a una base que ya existía, con su orden.
   await env.DB.batch(PRODUCTOS.flatMap(([id, base, nb, sabor, color], i) => [
@@ -522,7 +527,7 @@ async function liquidar(D, yo, body) {
   const validos = new Set(prods.map((p) => p.id));
   const lista = (o) => Object.entries(o || {}).map(([id, n]) => ({ id, n: Math.trunc(Number(n)) })).filter((x) => validos.has(x.id) && x.n > 0 && x.n <= 10000);
   const vendidas = lista(body.vendidas), devueltas = lista(body.devueltas), merma = lista(body.merma);
-  const pagado = Math.round((Number(body.pagado) || 0) * 100) / 100;
+  const pagado = Math.round((Number(body.pagado) || 0) * 100) / 100, cobro = await cobroDe(D, body, yo);
   if (!Number.isFinite(pagado) || pagado < 0 || pagado > 1000000) return error("Revisa cuánto te pagó.");
   if (!vendidas.length && !devueltas.length && !merma.length) return error("Pon cuántas se vendieron o regresan.");
   const ahora = Date.now(), nota = texto(body.nota, 300), ciudad = await ciudadDe(D, body, yo);
@@ -535,6 +540,7 @@ async function liquidar(D, yo, body) {
     ...merma.map((x) => ins(gM, "merma", x, 0, 1)),
     ...(pagado > 0 ? [D.prepare("INSERT INTO abonos (tienda, monto, fecha, nota, quien, grupo, ciudad, creado) VALUES (?,?,?,?,?,?,?,?)")
       .bind(tienda, pagado, fecha, "Pago al cobrar", yo, vendidas.length ? gV : devueltas.length ? gD : gM, ciudad, ahora)] : []),
+    ...(pagado > 0 ? [D.prepare("UPDATE abonos SET cobro = ? WHERE grupo = ? AND creado = ?").bind(cobro, vendidas.length ? gV : devueltas.length ? gD : gM, ahora)] : []),
   ]);
   return json({ ok: true });
 }
@@ -673,8 +679,8 @@ async function api(req, env, url) {
     if (!tienda) return error("Falta la tienda.");
     if (!Number.isFinite(monto) || monto <= 0 || monto > 1000000) return error("Pon el monto del abono.");
     const fecha = esFecha(body.fecha) ? body.fecha : hoyChihuahua();
-    await D.prepare("INSERT INTO abonos (tienda, monto, fecha, nota, quien, grupo, ciudad, creado) VALUES (?,?,?,?,?,'',?,?)")
-      .bind(tienda, monto, fecha, texto(body.nota, 200), yo, await ciudadDe(D, body, yo), Date.now()).run();
+    await D.prepare("INSERT INTO abonos (tienda, monto, fecha, nota, quien, grupo, ciudad, creado, cobro) VALUES (?,?,?,?,?,'',?,?,?)")
+      .bind(tienda, monto, fecha, texto(body.nota, 200), yo, await ciudadDe(D, body, yo), Date.now(), await cobroDe(D, body, yo)).run();
     return json({ ok: true });
   }
   const mAbo = /^\/abonos\/(\d+)$/.exec(ruta);
@@ -907,4 +913,13 @@ async function arreglarTortilleria28(DB) {
       DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES (?, ?)").bind(LLAVE, "hecho: " + nuevas.reduce((n, x) => n + x.n, 0) + " vendidas"),
     ]);
   } catch (e) { await marcar("error: " + String(e && e.message || e).slice(0, 150)); }
+}
+
+// Quién cobró: el dueño o alguien del equipo; si no viene o no existe, el que registra.
+async function cobroDe(D, body, yo) {
+  const c = String((body && body.cobro) || "").trim().toLowerCase();
+  if (!c || c === yo) return yo;
+  if (c === DUENO) return c;
+  const e = await D.prepare("SELECT email FROM equipo WHERE email = ?").bind(c).first();
+  return e ? c : yo;
 }

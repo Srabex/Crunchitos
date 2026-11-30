@@ -55,6 +55,11 @@
     var p = D.productos.find(function (x) { return x.id === id; });
     return p ? p.nombre_base + " " + p.sabor : id;
   }
+  // <select> de quién cobró (quién se queda con el dinero). Por defecto, quien está usando el panel.
+  function selCobro(id, extra) {
+    var ps = [D.dueno].concat((D.equipo || []).map(function (e) { return e.email; }));
+    return '<select id="' + id + '"' + (extra || "") + ">" + ps.map(function (p) { return '<option value="' + esc(p) + '"' + (p === D.yo ? " selected" : "") + ">" + esc(nombrePersona(p)) + "</option>"; }).join("") + "</select>";
+  }
   function nombrePersona(email) {
     if (email === "caja") return "La caja";
     if (email === D.dueno) return "Sebas";
@@ -360,9 +365,16 @@
     var apB = 0, apV = 0; D.movimientos.forEach(function (m) { if (m.tipo === "apartado") { apB += m.cantidad; apV += m.cantidad * m.precio; } });
     apV = Math.max(0, apV - antic);
     var deudas = Object.keys(debe);
+    // ¿Quién tiene el dinero? (en teoría): lo que cobró cada quien − gastos de caja que registró.
+    var tiene = {}, sumT = function (p, v) { if (!p) return; tiene[p] = (tiene[p] || 0) + v; };
+    D.movimientos.forEach(function (m) { if (m.tipo === "venta" && !m.consigna) sumT(m.quien, m.cantidad * m.precio); if (m.tipo === "apartado" && m.anticipo) sumT(m.quien, Number(m.anticipo) || 0); });
+    (D.abonos || []).forEach(function (a) { sumT(a.cobro || a.quien, Number(a.monto) || 0); });
+    (D.gastos || []).forEach(function (g) { if (g.pago === "caja") sumT(g.quien, -g.monto); });
+    var tieneK = Object.keys(tiene).filter(function (k) { return Math.abs(tiene[k]) >= 1; });
     var cajaH = '<div class="kpis" style="margin-bottom:16px">' +
       '<div class="kpi verde"><span>En caja (en teoría)</span><strong>' + pesos(cobrado - deCaja) + "</strong><small>cobrado " + pesos(cobrado) + (antic ? " (incluye " + pesos(antic) + " de anticipos)" : "") + " − gastos de caja " + pesos(deCaja) + "</small></div>" +
       '<div class="kpi"><span>Por cobrar</span><strong>' + pesos(pc + apV) + "</strong><small>" + (pcB ? num(pcB) + " bolsas a consigna en " + pcT.length + (pcT.length === 1 ? " tienda" : " tiendas") : "nada a consigna") + (apB ? " · " + num(apB) + " apartadas" : "") + "</small></div>" +
+      (tieneK.length > 1 || (tieneK.length === 1 && tieneK[0] !== D.dueno) ? '<div class="kpi" style="grid-column:1/-1"><span>¿Quién tiene el dinero? (en teoría)</span><small style="font-size:15px">' + tieneK.sort(function (a, b) { return tiene[b] - tiene[a]; }).map(function (k) { return esc(nombrePersona(k)) + ": <b>" + pesos(tiene[k]) + "</b>"; }).join(" · ") + "</small></div>" : "") +
       (deudas.length ? '<div class="kpi" style="grid-column:1/-1"><span>Se le debe por gastos que pagó de su bolsa</span><small style="font-size:15px">' + deudas.map(function (k) { return esc(nombrePersona(k)) + ": <b>" + pesos(debe[k]) + "</b>"; }).join(" · ") + "</small></div>" : "") +
       "</div>";
     h = h.replace('<div class="chips" role="group" aria-label="Periodo"', cajaH + '<div class="chips" role="group" aria-label="Periodo"');
@@ -1186,6 +1198,7 @@
       '<div style="font-size:14px;margin-top:12px;line-height:1.6">' + (saldoPrev < 0 ? "Ya te había pagado " + pesos(-saldoPrev) + " de más (abonos, p. ej. clientes que te transfirieron directo).<br>" : saldoPrev > 0 ? "Ya te debía " + pesos(saldoPrev) + " de antes.<br>" : "") +
         "Vendidas hoy: " + pesos(hoyVal) + " → <b>" + (saldoPrev + hoyVal >= 0 ? "te toca cobrar " + pesos(debeHoy) : "le debes " + pesos(-(saldoPrev + hoyVal))) + "</b></div>" +
       '<label style="margin-top:10px">¿Cuánto te pagó hoy? <small style="font-weight:400">(déjalo en 0 si no te pagó o le paga a otra persona)</small><input id="lpagado" inputmode="decimal" value="' + (f.pagado || 0) + '"></label>' +
+      '<label style="margin-top:10px">¿Quién cobró? <small style="font-weight:400">(quién se queda con el dinero)</small>' + selCobro("lcobro") + "</label>" +
       (debeHoy ? '<button type="button" class="btn chico claro" id="pagotodo" style="margin-top:6px">Me pagó todo: ' + pesos(debeHoy) + "</button>" : "") +
       '<label style="margin-top:10px">Nota (opcional)<input id="lnota" value="' + esc(f.nota) + '" placeholder="Ej. le dejé 10 más"></label><p class="error" id="lerr" style="margin-top:10px"></p></div>' +
       '<div class="barra"><button class="btn verde" id="lguardar">' + (total(f.vendidas) ? "Guardar · " + total(f.vendidas) + " vendidas" : "Guardar") + (total(f.merma) ? " · " + total(f.merma) + " de muestra" : "") + (f.pagado ? " · te paga " + pesos(f.pagado) : "") + (total(f.devueltas) ? " · " + total(f.devueltas) + " regresan" : "") + "</button></div>";
@@ -1229,7 +1242,7 @@
     document.getElementById("lguardar").onclick = function () {
       leer();
       var b = this; b.disabled = true;
-      api("POST", "/consigna/liquidar", { tienda: c.tienda, precio: f.precio, fecha: f.fecha, nota: f.nota, vendidas: f.vendidas, devueltas: f.devueltas, merma: f.merma, pagado: f.pagado || 0 }).then(function (r) {
+      api("POST", "/consigna/liquidar", { tienda: c.tienda, precio: f.precio, fecha: f.fecha, nota: f.nota, vendidas: f.vendidas, devueltas: f.devueltas, merma: f.merma, pagado: f.pagado || 0, cobro: (document.getElementById("lcobro") || {}).value }).then(function (r) {
         b.disabled = false;
         if (!r.ok) { var le = document.getElementById("lerr"); le.textContent = r.error || "No se pudo guardar."; aviso(r.error || "No se pudo guardar", true); le.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
         aviso("Listo, cuentas al día con " + c.tienda); lform = null; vista = "inventario"; cargar();
@@ -1259,7 +1272,7 @@
         (Object.keys(pt).length ? "<table><tbody>" + Object.keys(pt).sort(function (a, b) { return pt[b] - pt[a]; }).map(function (k) { return "<tr><td>" + esc(k) + "</td><td class=num><b>" + pesos(pt[k]) + "</b></td></tr>"; }).join("") + "</tbody></table>" : '<p class="vacio">Todavía no has registrado pagos.</p>') + "</div>" +
         '<h3 style="margin:16px 0 8px">Pagos y abonos</h3>' +
         ((D.abonos || []).length ? (D.abonos || []).map(function (a) {
-          return '<div class="mov"><div class="cab"><span><span class="pill p-venta">Pago</span> ' + esc(fechaBonita(a.fecha)) + "</span><span>" + esc(nombrePersona(a.quien)) + '</span></div><div class="pie" style="margin-top:6px"><span><b>' + esc(a.tienda) + "</b> · <b>" + pesos(a.monto) + "</b>" + (a.nota ? ' · <span style="color:var(--suave)">' + esc(a.nota) + "</span>" : "") + "</span>" +
+          return '<div class="mov"><div class="cab"><span><span class="pill p-venta">Pago</span> ' + esc(fechaBonita(a.fecha)) + "</span><span>" + esc(nombrePersona(a.quien)) + '</span></div><div class="pie" style="margin-top:6px"><span><b>' + esc(a.tienda) + "</b> · <b>" + pesos(a.monto) + "</b> · cobró <b>" + esc(nombrePersona(a.cobro || a.quien)) + "</b>" + (a.nota ? ' · <span style="color:var(--suave)">' + esc(a.nota) + "</span>" : "") + "</span>" +
             '<button class="btn chico peligro" data-borraabono="' + a.id + '">Borrar pago</button>' + "</div></div>";
         }).join("") : "") +
         '<h3 style="margin:16px 0 8px">Bolsas vendidas que registraste</h3>';
@@ -1280,7 +1293,7 @@
           (t.regresaron ? "<br>Regresaron: " + t.regresaron : "") + (t.merma ? "<br>🎁 Muestras o merma (no se cobran): " + t.merma : "") +
           (t.faltan ? "<br>Siguen en la tienda: <b>" + t.faltan + (t.faltan === 1 ? " bolsa" : " bolsas") + " (" + pesos(t.enTienda) + ")</b>" : "") + "</div>" +
           tag +
-          '<div class="fila" style="gap:6px;margin-top:8px;align-items:flex-end" data-abobox="' + esc(t.tienda) + '" hidden><label style="flex:1;margin:0">Monto<input inputmode="decimal" placeholder="$0"></label><label style="flex:2;margin:0">Nota<input placeholder="Ej. cliente me transfirió directo"></label><button class="btn chico" data-abook="' + esc(t.tienda) + '">Guardar</button></div>' +
+          '<div class="fila" style="gap:6px;margin-top:8px;align-items:flex-end" data-abobox="' + esc(t.tienda) + '" hidden><label style="flex:1;margin:0">Monto<input inputmode="decimal" placeholder="$0"></label><label style="flex:2;margin:0">Nota<input placeholder="Ej. cliente me transfirió directo"></label><label style="flex:1;margin:0">¿Quién cobró?' + selCobro("", ' data-cobro="1"') + "</label>" + '<button class="btn chico" data-abook="' + esc(t.tienda) + '">Guardar</button></div>' +
           '<div class="fila" style="gap:6px;margin-top:8px;flex-wrap:wrap">' + (t.faltan ? '<button class="btn chico verde" data-cobrar="' + esc(t.tienda) + '">Pasar a cobrar</button>' : "") +
           '<button class="btn chico" data-abono="' + esc(t.tienda) + '">+ Abono / pago</button>' +
           '<button class="btn chico claro" data-ctxt="' + esc(t.tienda) + '">Mandar cuenta por WhatsApp</button><button class="btn chico claro" data-cimg="' + esc(t.tienda) + '">Compartir como imagen</button></div>' + "</div>";
@@ -1312,7 +1325,7 @@
         var monto = parseFloat(String(ins[0].value).replace(/[$,\s]/g, "")) || 0;
         if (!(monto > 0)) { aviso("Pon el monto del abono", true); ins[0].focus(); return; }
         b.disabled = true;
-        api("POST", "/abonos", { tienda: td, monto: monto, nota: ins[1].value, fecha: D.hoy }).then(function (r) { b.disabled = false; if (!r.ok) { aviso(r.error || "No se pudo.", true); return; } aviso("Abono de " + pesos(monto) + " guardado"); cargar(); });
+        api("POST", "/abonos", { tienda: td, monto: monto, nota: ins[1].value, fecha: D.hoy, cobro: box.querySelector("[data-cobro]").value }).then(function (r) { b.disabled = false; if (!r.ok) { aviso(r.error || "No se pudo.", true); return; } aviso("Abono de " + pesos(monto) + " guardado"); cargar(); });
       };
     });
     v.querySelectorAll("[data-borraabono]").forEach(function (b) {
