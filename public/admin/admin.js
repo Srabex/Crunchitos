@@ -1148,6 +1148,17 @@
     if (esCel()) return t;
     return t.replace(/✅/g, "✓").replace(/[\p{Extended_Pictographic}\u{FE0F}\u{20E3}\u{200D}]/gu, "").split("\n").map(function (l) { return l.replace(/(\S) {2,}/g, "$1 ").replace(/^ (?=\S)/, "").replace(/\* /g, "*").replace(/\s+$/, ""); }).join("\n");
   }
+  // ¿Quién tiene el dinero? (en teoría): por persona, mismo cálculo que en Inicio.
+  function dineroPorPersona() {
+    var tiene = {}, sumT = function (p, v) { if (!p) return; tiene[p] = (tiene[p] || 0) + v; };
+    D.movimientos.forEach(function (m) { if (m.tipo === "venta" && !m.consigna) sumT(m.quien, m.cantidad * m.precio); if (m.tipo === "apartado" && m.anticipo) sumT(m.quien, Number(m.anticipo) || 0); });
+    (D.abonos || []).forEach(function (a) { sumT(a.cobro || a.quien, Number(a.monto) || 0); });
+    (D.gastos || []).forEach(function (g) { if (g.pago === "caja") sumT(g.quien, -g.monto); });
+    (D.entregas || []).forEach(function (e) { sumT(e.de, -(Number(e.monto) || 0)); sumT(e.a, Number(e.monto) || 0); });
+    var ks = [D.dueno].concat((D.equipo || []).map(function (e) { return e.email; }));
+    Object.keys(tiene).forEach(function (k) { if (ks.indexOf(k) < 0 && Math.abs(tiene[k]) >= 1) ks.push(k); });
+    return ks.map(function (k) { return [nombrePersona(k), tiene[k] || 0]; }).sort(function (a, b) { return b[1] - a[1]; });
+  }
   // ——— resumen de todas las tiendas en una imagen (interno, para el equipo y la sociedad)
   function imagenTiendas(btn) {
     var txt = btn.textContent; btn.textContent = "Armando…"; btn.disabled = true;
@@ -1156,7 +1167,8 @@
     var aps = Object.keys(ap).map(function (k) { return ap[k]; });
     var T = { cb: 0, cv: 0, vb: 0, vv: 0, pag: 0, debe: 0, favor: 0 };
     lista.forEach(function (t) { T.cb += t.faltan; T.cv += t.enTienda; T.vb += t.cobradas; T.vv += t.cobrado; T.pag += t.abonado; if (t.saldo > 0) T.debe += t.saldo; else T.favor -= t.saldo; });
-    var W = 1080, H = 300 + 340 + lista.length * 250 + (aps.length ? 90 + aps.length * 120 : 0) + 140;
+    var din = dineroPorPersona(), totDin = 0; din.forEach(function (x) { totDin += x[1]; });
+    var W = 1080, H = 300 + 340 + 80 + din.length * 52 + 100 + lista.length * 250 + (aps.length ? 90 + aps.length * 120 : 0) + 140;
     var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var g = cv.getContext("2d"), logo = new Image(); logo.src = "/img/logo.svg";
     var listo = function () {
@@ -1181,6 +1193,17 @@
         g.font = "500 18px Poppins, sans-serif"; g.fillText(x[2], cx, by + 128);
       });
       var y = 500;
+      // ¿Quién tiene el dinero?
+      g.textAlign = "left"; g.fillStyle = "#3B2216"; g.font = "400 40px 'Bubblegum Sans', sans-serif"; g.fillText("En caja: ¿quién lo tiene?", 60, y + 30); y += 56;
+      var nf = din.length + 1;
+      g.fillStyle = "#fff"; rr(g, 40, y, W - 80, nf * 52 + 16, 20); g.fill(); y += 8;
+      din.concat([["Total en caja", totDin]]).forEach(function (row, i) {
+        var cy = y + i * 52 + 35, ult = i === din.length;
+        if (i) { g.fillStyle = "#F1E4CB"; g.fillRect(70, y + i * 52, W - 140, 2); }
+        g.fillStyle = "#3B2216"; g.textAlign = "left"; g.font = (ult ? "700" : "500") + " 27px Poppins, sans-serif"; g.fillText(row[0], 70, cy);
+        g.textAlign = "right"; g.font = "700 27px Poppins, sans-serif"; g.fillStyle = ult ? "#2F7D5B" : "#3B2216"; g.fillText(pesos(row[1]), W - 70, cy);
+      });
+      y += nf * 52 + 40;
       g.textAlign = "left"; g.fillStyle = "#3B2216"; g.font = "400 40px 'Bubblegum Sans', sans-serif"; g.fillText("Por tienda", 60, y + 30); y += 60;
       lista.forEach(function (t) {
         var rc = resumenCuenta(t);
