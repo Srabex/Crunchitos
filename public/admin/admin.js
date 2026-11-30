@@ -1148,6 +1148,83 @@
     if (esCel()) return t;
     return t.replace(/✅/g, "✓").replace(/[\p{Extended_Pictographic}\u{FE0F}\u{20E3}\u{200D}]/gu, "").split("\n").map(function (l) { return l.replace(/(\S) {2,}/g, "$1 ").replace(/^ (?=\S)/, "").replace(/\* /g, "*").replace(/\s+$/, ""); }).join("\n");
   }
+  // ——— resumen de todas las tiendas en una imagen (interno, para el equipo y la sociedad)
+  function imagenTiendas(btn) {
+    var txt = btn.textContent; btn.textContent = "Armando…"; btn.disabled = true;
+    var cu = cuentas(), lista = Object.keys(cu).map(function (k) { return cu[k]; }).sort(function (a, b) { return b.enTienda - a.enTienda; });
+    var ap = {}; D.movimientos.forEach(function (m) { if (m.tipo !== "apartado") return; var a = ap[m.grupo] = ap[m.grupo] || { quien: (m.cliente || "Sin nombre").trim(), b: 0, v: 0, ant: 0, fecha: m.fecha }; a.b += m.cantidad; a.v += m.cantidad * m.precio; a.ant += Number(m.anticipo) || 0; });
+    var aps = Object.keys(ap).map(function (k) { return ap[k]; });
+    var T = { cb: 0, cv: 0, vb: 0, vv: 0, pag: 0, debe: 0, favor: 0 };
+    lista.forEach(function (t) { T.cb += t.faltan; T.cv += t.enTienda; T.vb += t.cobradas; T.vv += t.cobrado; T.pag += t.abonado; if (t.saldo > 0) T.debe += t.saldo; else T.favor -= t.saldo; });
+    var W = 1080, H = 300 + 340 + lista.length * 250 + (aps.length ? 90 + aps.length * 120 : 0) + 140;
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var g = cv.getContext("2d"), logo = new Image(); logo.src = "/img/logo.svg";
+    var listo = function () {
+      g.fillStyle = "#FFF6E6"; g.fillRect(0, 0, W, H);
+      g.fillStyle = "#ECBE48"; g.fillRect(0, 0, W, 280);
+      try { g.drawImage(logo, (W - 380) / 2, 28, 380, 124); } catch (e) {}
+      g.textAlign = "center"; g.fillStyle = "#3B2216";
+      g.font = "700 24px Poppins, sans-serif"; g.fillText("R E S U M E N   D E   T I E N D A S", W / 2, 192);
+      var ahora = new Date();
+      g.font = "500 26px Poppins, sans-serif";
+      g.fillText((variasCiudades() ? nombreCiudad(ciudad) + " · " : "") + ahora.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" }) + " · " + ahora.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" }), W / 2, 240);
+      // Totales
+      var k = [["En consigna", pesos(T.cv), T.cb + " bolsas en tiendas", "#F3E3BF", "#3B2216"], ["Vendido", pesos(T.vv), T.vb + " bolsas", "#fff", "#3B2216"],
+        ["Pagado", pesos(T.pag), "lo que ya entró", "#fff", "#2F7D5B"],
+        T.debe ? ["Te deben", pesos(T.debe), T.favor ? "a su favor " + pesos(T.favor) : "de lo vendido", "#D33A2A", "#fff"] : T.favor ? ["A su favor", pesos(T.favor), "pagaron de más", "#2F6F8F", "#fff"] : ["Al corriente", "✓", "nadie debe", "#2F7D5B", "#fff"]];
+      k.forEach(function (x, i) {
+        var cw = 228, bx = 50 + i * (cw + 16), by = 310, cx = bx + cw / 2;
+        g.fillStyle = x[3]; rr(g, bx, by, cw, 150, 22); g.fill();
+        g.fillStyle = x[3] === "#fff" || x[3] === "#F3E3BF" ? x[4] : "#fff"; g.textAlign = "center";
+        g.font = "700 20px Poppins, sans-serif"; g.fillText(x[0].toUpperCase(), cx, by + 38);
+        g.font = "400 48px 'Bubblegum Sans', sans-serif"; g.fillText(x[1], cx, by + 94);
+        g.font = "500 18px Poppins, sans-serif"; g.fillText(x[2], cx, by + 128);
+      });
+      var y = 500;
+      g.textAlign = "left"; g.fillStyle = "#3B2216"; g.font = "400 40px 'Bubblegum Sans', sans-serif"; g.fillText("Por tienda", 60, y + 30); y += 60;
+      lista.forEach(function (t) {
+        var rc = resumenCuenta(t);
+        g.fillStyle = "#fff"; rr(g, 40, y, W - 80, 226, 22); g.fill();
+        g.textAlign = "left"; g.fillStyle = "#3B2216"; g.font = "700 30px Poppins, sans-serif"; g.fillText(t.tienda, 70, y + 48);
+        var col = rc.tipo === "debe" ? "#D33A2A" : rc.tipo === "favor" ? "#2F6F8F" : "#2F7D5B";
+        var et = rc.tipo === "debe" ? "Debe " + pesos(rc.monto) : rc.tipo === "favor" ? "A su favor " + pesos(rc.monto) : "Al corriente";
+        g.font = "700 22px Poppins, sans-serif"; var ew = g.measureText(et).width + 36;
+        g.fillStyle = col; rr(g, W - 70 - ew, y + 18, ew, 42, 21); g.fill();
+        g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText(et, W - 70 - ew / 2, y + 47);
+        var cols = [["Entregado", t.dejadas + " bolsas", pesos(t.valor)], ["Vendido", t.cobradas + " bolsas", pesos(t.cobrado)], ["Pagado", t.abonos.length + (t.abonos.length === 1 ? " pago" : " pagos"), pesos(t.abonado)], ["En consigna", t.faltan + " bolsas", pesos(t.enTienda)]];
+        var cw = (W - 140) / 4;
+        cols.forEach(function (c, i) {
+          var x = 70 + i * cw;
+          if (i) { g.fillStyle = "#F1E4CB"; g.fillRect(x - 10, y + 84, 2, 110); }
+          g.textAlign = "left"; g.fillStyle = "#9A6A25"; g.font = "600 19px Poppins, sans-serif"; g.fillText(c[0].toUpperCase(), x, y + 106);
+          g.fillStyle = i === 2 ? "#2F7D5B" : "#3B2216"; g.font = "700 34px Poppins, sans-serif"; g.fillText(c[2], x, y + 152);
+          g.fillStyle = "#9A6A25"; g.font = "500 20px Poppins, sans-serif"; g.fillText(c[1] + (i === 1 && t.merma ? " · " + t.merma + " muestra" : ""), x, y + 184);
+        });
+        y += 250;
+      });
+      if (aps.length) {
+        g.textAlign = "left"; g.fillStyle = "#3B2216"; g.font = "400 40px 'Bubblegum Sans', sans-serif"; g.fillText("Apartados (aún no entregados)", 60, y + 30); y += 60;
+        aps.forEach(function (a) {
+          g.fillStyle = "#fff"; rr(g, 40, y, W - 80, 100, 22); g.fill();
+          g.textAlign = "left"; g.fillStyle = "#3B2216"; g.font = "700 28px Poppins, sans-serif"; g.fillText(a.quien, 70, y + 44);
+          g.fillStyle = "#9A6A25"; g.font = "500 21px Poppins, sans-serif"; g.fillText(a.b + " bolsas · " + pesos(a.v) + (a.ant ? " · dio " + pesos(a.ant) + " de anticipo" : " · sin anticipo"), 70, y + 80);
+          g.textAlign = "right"; g.fillStyle = "#3B2216"; g.font = "700 26px Poppins, sans-serif"; g.fillText("Resta " + pesos(Math.max(0, a.v - a.ant)), W - 70, y + 60);
+          y += 120;
+        });
+      }
+      g.textAlign = "center"; g.fillStyle = "#9A6A25"; g.font = "500 21px Poppins, sans-serif";
+      g.fillText("Vendido = lo contado al pasar a cobrar · Reporte interno", W / 2, y + 40);
+      var fin = document.createElement("canvas"); fin.width = W; fin.height = Math.min(H, y + 80);
+      fin.getContext("2d").drawImage(cv, 0, 0); cv = fin;
+      compartirCanvas(cv, "Crunchitos tiendas " + hoyLocal() + ".png", "Resumen de tiendas", function () { btn.textContent = txt; btn.disabled = false; });
+    };
+    var go = function () {
+      var f = document.fonts;
+      if (!f || !f.load) return listo();
+      Promise.all(["500 27px Poppins", "700 34px Poppins", "600 19px Poppins", "400 48px 'Bubblegum Sans'"].map(function (x) { return f.load(x).catch(function () {}); })).then(listo, listo);
+    };
+    if (logo.complete) go(); else { logo.onload = go; logo.onerror = go; }
+  }
   function compartirCanvas(cv, nombre, titulo, fin) {
     cv.toBlob(function (b) {
       fin();
@@ -1323,7 +1400,7 @@
     if (filtroHist === "consigna") {
       var cu = cuentas();
       var lista = Object.keys(cu).map(function (k) { return cu[k]; }).sort(function (a, b) { return b.porCobrar - a.porCobrar; });
-      if (lista.length) h += '<h3 style="margin:4px 0 8px">Cuenta por tienda</h3>' + lista.map(function (t) {
+      if (lista.length) h += '<div class="fila entre" style="align-items:center;margin:4px 0 8px"><h3 style="margin:0">Cuenta por tienda</h3><button class="btn chico verde" id="restiendas">Resumen de tiendas</button></div>' + lista.map(function (t) {
         var rc = resumenCuenta(t);
         var tag = (rc.tipo === "debe" ? '<div class="cobro pend">💰 <b>Por pagar ya: ' + pesos(rc.monto) + "</b> de lo que vendió</div>"
           : rc.tipo === "favor" ? '<div class="cobro parcial">🤝 <b>A su favor ' + pesos(rc.monto) + "</b>: ha pagado más de lo vendido que tienes registrado (al contar se acomoda)</div>"
@@ -1359,6 +1436,7 @@
     }).join("") : '<p class="vacio">No hay movimientos.</p>';
     v.innerHTML = h;
     v.querySelectorAll("[data-f]").forEach(function (b) { b.onclick = function () { filtroHist = b.getAttribute("data-f"); pintar(); }; });
+    var rt = document.getElementById("restiendas"); if (rt) rt.onclick = function () { imagenTiendas(rt); };
     v.querySelectorAll("[data-recibo]").forEach(function (b) { b.onclick = function () { rgrupo = b.getAttribute("data-recibo"); ir("remision"); }; });
     v.querySelectorAll("[data-cobrar]").forEach(function (b) { b.onclick = function () { lform = null; ltienda = b.getAttribute("data-cobrar"); ir("liquidar"); }; });
     v.querySelectorAll("[data-abono]").forEach(function (b) { b.onclick = function () { var x = v.querySelector('[data-abobox="' + b.getAttribute("data-abono") + '"]'); x.hidden = !x.hidden; if (!x.hidden) x.querySelector("input").focus(); }; });
