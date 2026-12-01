@@ -1333,9 +1333,9 @@
       '<div class="sabores">' + Object.keys(c.items).map(function (id) {
         var tiene = c.items[id], vnd = f.vendidas[id] || 0, dev = f.devueltas[id] || 0;
         return '<div class="caja" style="margin:0;padding:12px"><div class="fila entre"><strong style="font-size:15px">' + esc(nombreProd(id)) + '</strong><small class="vacio">tiene ' + tiene + "</small></div>" +
-          '<div class="rejilla2" style="margin-top:8px;grid-template-columns:repeat(3,1fr)">' + (f.modo === "quedan" ? ["quedan", "devueltas", "merma"] : ["vendidas", "devueltas", "merma"]).map(function (k) {
+          '<div class="liq3">' + (f.modo === "quedan" ? ["quedan", "devueltas", "merma"] : ["vendidas", "devueltas", "merma"]).map(function (k) {
             var n = k === "vendidas" ? vnd : k === "quedan" ? f.quedan[id] : k === "merma" ? (f.merma[id] || 0) : dev, et = { vendidas: "Se vendieron", quedan: "Quedan en la tienda", devueltas: "Regresan", merma: "Muestra / regalo" }[k];
-            return '<div><small style="font-weight:600">' + et + '</small><div class="paso" style="margin-top:4px"><button type="button" data-l="' + k + '" data-id="' + esc(id) + '" data-d="-1">−</button><input readonly value="' + n + '" aria-label="' + et + '"><button type="button" data-l="' + k + '" data-id="' + esc(id) + '" data-d="1">+</button></div></div>';
+            return '<div' + (k === "quedan" || k === "vendidas" ? ' class="principal"' : "") + '><small style="font-weight:600">' + et + '</small><div class="paso" style="margin-top:4px"><button type="button" data-l="' + k + '" data-id="' + esc(id) + '" data-d="-1">−</button><input readonly value="' + n + '" aria-label="' + et + '"><button type="button" data-l="' + k + '" data-id="' + esc(id) + '" data-d="1">+</button></div></div>';
           }).join("") + "</div>" + (f.modo === "quedan" ? '<div style="font-size:13px;margin-top:6px;font-weight:600;color:' + (vnd ? "var(--verde)" : "var(--suave)") + '">→ se vendieron ' + vnd + "</div>" : "") + "</div>";
       }).join("") + "</div>" +
       '<div class="caja" style="margin-top:14px"><div class="rejilla2"><label>Precio por bolsa<input id="lprecio" inputmode="decimal" value="' + esc(f.precio) + '"></label><label>Fecha<input type="date" id="lfecha" value="' + esc(f.fecha) + '" max="' + esc(D.hoy) + '"></label></div>' +

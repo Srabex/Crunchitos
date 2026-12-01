@@ -106,3 +106,16 @@ input.falta{border-color:var(--rojo)!important;background:#FDECEA}
 .cobro.parcial{background:#FFF3CF;color:#6B4A0F}
 
 [hidden]{display:none !important}
+
+/* Pasar a cobrar: 3 contadores por sabor. En el cel no caben en una fila:
+   el principal (Quedan / Se vendieron) va solo arriba y Regresan + Muestra abajo. */
+.liq3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.liq3>div{min-width:0}
+@media (max-width:560px){
+  .liq3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .liq3>.principal{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .liq3>.principal .paso{margin-top:0!important}
+  .liq3 .paso{gap:3px}
+  .liq3>div:not(.principal) .paso button{width:38px;height:38px}
+  .liq3>div:not(.principal) .paso input{width:44px}
+}
