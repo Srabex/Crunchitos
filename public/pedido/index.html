@@ -193,7 +193,7 @@ input:focus{outline:none;border-color:var(--amarillo)}
     if (!cli) { m.textContent = "Escribe el nombre del cliente."; m.hidden = false; $("cli").focus(); return; }
     if (!n) { m.textContent = "Agrega al menos una bolsa con el botón +."; m.hidden = false; return; }
     var p = { id: editando || String(Date.now()), cliente: cli, tel: $("tel").value.trim(), nota: $("nota").value.trim(), items: JSON.parse(JSON.stringify(form)), fecha: new Date().toISOString() };
-    if (editando) st.pedidos = st.pedidos.map(function (x) { if (x.id === editando) { p.fecha = x.fecha; return p; } return x; });
+    if (editando) st.pedidos = st.pedidos.map(function (x) { if (x.id === editando) { p.fecha = x.fecha; p.entregado = !!x.entregado; p.pago = !!x.pago; return p; } return x; });
     else st.pedidos.push(p);
     st.enviado = false; guardarSt(); limpiar(); pintar();
     $("lista").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -208,8 +208,14 @@ input:focus{outline:none;border-color:var(--amarillo)}
       var n = bolsas(p);
       return '<div class="ped"><div class="cab"><strong>' + esc(p.cliente) + "</strong><span>" + n + (n === 1 ? " bolsa" : " bolsas") + "</span></div>" +
         '<div class="det">' + Object.keys(p.items).map(function (k) { return p.items[k] + " " + esc(nombre(k)); }).join(" · ") + (p.tel ? "<br>📞 " + esc(p.tel) : "") + (p.nota ? "<br>📝 " + esc(p.nota) : "") + "</div>" +
-        '<div class="acc"><button class="btn claro" data-a="edit" data-id="' + p.id + '">Editar</button><button class="btn claro" data-a="del" data-id="' + p.id + '">Borrar</button></div></div>';
+        '<div class="tags" style="margin-top:8px"><span class="tag' + (p.entregado ? " si" : "") + '">' + (p.entregado ? "✓ Entregado" : "Por entregar") + '</span><span class="tag' + (p.pago ? " si" : "") + '">' + (p.pago ? "✓ Pagó" : "Falta pago") + "</span></div>" +
+        '<div class="acc"><button class="btn ' + (p.entregado ? "claro" : "amarillo") + '" data-a="ent" data-id="' + p.id + '">' + (p.entregado ? "Quitar entregado" : "Ya le entregué") + '</button><button class="btn ' + (p.pago ? "claro" : "amarillo") + '" data-a="pago" data-id="' + p.id + '">' + (p.pago ? "Quitar pagado" : "Ya me pagó") + '</button><button class="btn claro" data-a="edit" data-id="' + p.id + '">Editar</button><button class="btn claro" data-a="del" data-id="' + p.id + '">Borrar</button></div></div>';
     }).join("");
+    if (st.pedidos.length) {
+      var pe = 0, pc = 0, ne = 0, nc = 0;
+      st.pedidos.forEach(function (p) { if (!p.entregado) { pe++; ne += bolsas(p); } if (!p.pago) { pc++; nc += bolsas(p); } });
+      L.innerHTML += '<p class="vacio" style="margin:10px 0 0">' + (pe || pc ? (pe ? "Por entregar: <b>" + pe + (pe === 1 ? " cliente" : " clientes") + "</b> (" + ne + " bolsas)" : "Todo entregado ✓") + " · " + (pc ? "Falta que te paguen: <b>" + pc + (pc === 1 ? " cliente" : " clientes") + "</b> (" + nc + " bolsas)" : "Todos pagaron ✓") : "¡Todo entregado y pagado! ✓") + "</p>";
+    }
     var t = totales(), R = $("resumen");
     if (!t.n) R.innerHTML = '<p class="vacio">Aquí verás cuántas bolsas de cada sabor llevas.</p>';
     else R.innerHTML = '<table class="res">' + SABORES.filter(function (s) { return t.tot[s[0]]; }).map(function (s) {
@@ -241,7 +247,9 @@ input:focus{outline:none;border-color:var(--amarillo)}
   $("lista").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-a]"); if (!b) return;
     var id = b.getAttribute("data-id"), a = b.getAttribute("data-a"), p = st.pedidos.filter(function (x) { return x.id === id; })[0]; if (!p) return;
-    if (a === "del") {
+    if (a === "ent") p.entregado = !p.entregado;
+    else if (a === "pago") p.pago = !p.pago;
+    else if (a === "del") {
       if (b.getAttribute("data-ok") !== "1") { b.setAttribute("data-ok", "1"); b.textContent = "¿Seguro? Toca otra vez"; return; }
       st.pedidos = st.pedidos.filter(function (x) { return x.id !== id; });
     } else if (a === "edit") {
@@ -253,7 +261,7 @@ input:focus{outline:none;border-color:var(--amarillo)}
   });
   $("nueva").onclick = function () {
     if (!st.pedidos.length) return;
-    if (this.getAttribute("data-ok") !== "1") { this.setAttribute("data-ok", "1"); this.textContent = "¿Borrar este pedido y empezar otro? Toca otra vez"; var b = this; setTimeout(function () { b.removeAttribute("data-ok"); b.textContent = "Empezar pedido nuevo"; }, 4000); return; }
+    if (this.getAttribute("data-ok") !== "1") { this.setAttribute("data-ok", "1"); var pend = st.pedidos.filter(function (p) { return !p.entregado || !p.pago; }).length; this.textContent = pend ? "Ojo: " + pend + (pend === 1 ? " cliente sin entregar o sin pagar" : " clientes sin entregar o sin pagar") + ". ¿Borrar todo? Toca otra vez" : "¿Borrar este pedido y empezar otro? Toca otra vez"; var b = this; setTimeout(function () { b.removeAttribute("data-ok"); b.textContent = "Empezar pedido nuevo"; }, 4000); return; }
     st.pedidos = []; st.enviado = false; guardarSt(); this.removeAttribute("data-ok"); this.textContent = "Empezar pedido nuevo"; limpiar(); pintar();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
