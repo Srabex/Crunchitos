@@ -240,7 +240,17 @@ input:focus{outline:none;border-color:var(--amarillo)}
     });
     return l.join(String.fromCharCode(10));
   }
+  // Si hay un cliente a medio agregar o editar, se guarda solo antes de mandar (2 dic 2026: Pao editó y le llegó a Sebas el pedido viejo).
+  function pendienteForm() { var n = 0; Object.keys(form).forEach(function (k) { n += form[k]; }); return editando || n > 0 || $("cli").value.trim() ? n : -1; }
   $("enviar").addEventListener("click", function (e) {
+    var pf = pendienteForm();
+    if (pf >= 0) {
+      if (!$("cli").value.trim() || !pf) {
+        e.preventDefault(); var m0 = $("msg"); m0.textContent = editando ? "Tienes cambios sin guardar: revisa el cliente y toca Guardar cambios antes de mandar." : "Tienes un cliente a medio agregar: ponle nombre y bolsas y toca Agregar al pedido (o bórralo) antes de mandar."; m0.hidden = false; $("tform").scrollIntoView({ behavior: "smooth" }); return;
+      }
+      $("guardar").onclick();
+      var t2 = totales(); this.href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(mensaje(t2.tot, t2.n));
+    }
     if (this.getAttribute("aria-disabled") === "true") { e.preventDefault(); var m = $("msg"); m.textContent = "Primero agrega al menos un cliente con sus bolsas."; m.hidden = false; $("cli").focus(); return; }
     st.enviado = true; guardarSt(); setTimeout(pintar, 300);
   });
