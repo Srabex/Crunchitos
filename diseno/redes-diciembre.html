@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Redes · diciembre 2026</title>
+<!-- Campaña de diciembre 2026 (4 dic – 2 ene). ?v=1..15 y ?f=post (1080x1350) | historia (1080x1920).
+     Sin precios. Voz de marca: "snacks deshidratados"; nunca "botana", "saludable", "100% natural". -->
+<style>
+@font-face{font-family:"Bubblegum Sans";src:url(../public/fonts/BubblegumSans.woff) format("woff")}
+@font-face{font-family:"Gochi Hand";src:url(../public/fonts/GochiHand.woff) format("woff")}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Medium.woff) format("woff");font-weight:500}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Bold.woff) format("woff");font-weight:700}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;overflow:hidden}
+body{font-family:Poppins,sans-serif;color:#3B2216;text-align:center;position:relative;
+  background:#ECBE48 repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,246,230,.16) 0deg 7deg,rgba(255,246,230,0) 7deg 14deg)}
+body.oscuro{background:#3B2216 repeating-conic-gradient(from 0deg at 50% 50%,rgba(236,190,72,.07) 0deg 7deg,rgba(236,190,72,0) 7deg 14deg);color:#FFF6E6}
+body.verde{background:#2F7D5B repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,246,230,.07) 0deg 7deg,rgba(255,246,230,0) 7deg 14deg);color:#FFF6E6}
+body.noche{background:radial-gradient(circle at 50% 40%,#3d2a5c 0,#1d1430 70%);color:#FFF6E6}
+.nieve{position:absolute;inset:0;pointer-events:none;z-index:0}
+.w{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:70px 64px 64px}
+.historia .w{padding:190px 64px 220px}
+.top{display:flex;flex-direction:column;align-items:center}
+.logo{width:330px;filter:drop-shadow(0 6px 0 #9A6A25)}
+.desc{font-weight:700;font-size:20px;letter-spacing:5px;margin-top:4px}
+.tag{display:inline-block;background:#3B2216;color:#ECBE48;font-weight:700;font-size:25px;letter-spacing:3px;padding:11px 28px;border-radius:40px;margin-top:24px}
+.oscuro .tag,.noche .tag{background:#ECBE48;color:#3B2216}
+.verde .tag{background:#D33A2A;color:#FFF6E6}
+.h{font-family:"Gochi Hand";font-size:92px;line-height:1.02;color:#FFF6E6;text-shadow:0 6px 0 #9A6A25,3px 6px 0 #9A6A25,-3px 6px 0 #9A6A25;margin-top:18px;max-width:960px}
+.oscuro .h,.noche .h{color:#ECBE48;text-shadow:0 6px 0 #000}
+.verde .h{color:#FFF6E6;text-shadow:0 6px 0 #1d4f39}
+.sub{font-size:34px;font-weight:500;line-height:1.32;margin-top:18px;max-width:900px}
+.historia .h{font-size:104px}.historia .sub{font-size:38px}
+.escena{position:relative;width:100%;flex:1;display:flex;align-items:center;justify-content:center;margin:10px 0}
+.cr{position:relative;display:inline-block}
+.cr img{display:block;width:100%}
+.cr .gorro{position:absolute;width:62%;left:36%;top:-30%;transform:rotate(18deg)}
+.fila{display:flex;justify-content:center;align-items:flex-end;gap:0}
+.fila .cr{width:230px}
+.historia .fila .cr{width:240px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:940px}
+.chip{background:#FFF6E6;color:#3B2216;border-radius:40px;padding:12px 26px;font-size:30px;font-weight:700}
+.cta{display:flex;flex-direction:column;align-items:center;gap:12px}
+.wa{display:inline-flex;align-items:center;gap:14px;background:#1F9D55;color:#fff;font-weight:700;font-size:38px;padding:18px 42px;border-radius:60px;box-shadow:0 8px 0 #167A41}
+.wa svg{width:42px;height:42px}
+.btn{display:inline-block;background:#3B2216;color:#ECBE48;font-weight:700;font-size:38px;padding:18px 42px;border-radius:60px;box-shadow:0 8px 0 #000}
+.oscuro .btn,.noche .btn,.verde .btn{background:#ECBE48;color:#3B2216;box-shadow:0 8px 0 #9A6A25}
+.web{font-weight:700;font-size:24px;letter-spacing:5px}
+.lista{display:flex;flex-direction:column;gap:16px;width:900px;text-align:left}
+.it{display:flex;gap:20px;align-items:center;background:#FFF6E6;color:#3B2216;border-radius:28px;padding:20px 26px;font-size:32px;line-height:1.25;font-weight:500}
+.it b{font-weight:700}.it .n{flex:none;width:62px;height:62px;border-radius:50%;background:#ECBE48;display:flex;align-items:center;justify-content:center;font:700 34px Poppins}
+.it svg{flex:none;width:54px;height:54px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 14px;width:640px}
+.historia .grid{width:860px}
+.grid div{position:relative}
+.grid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:18px;border:5px solid #FFF6E6;display:block}
+.grid span{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);background:#3B2216;color:#FFF6E6;font:700 17px Poppins;white-space:nowrap;padding:5px 12px;border-radius:20px}
+.burbuja{position:absolute;font-family:"Bubblegum Sans";color:#D33A2A;background:#FFF6E6;border:6px solid #3B2216;border-radius:50% 50% 50% 10%;padding:18px 34px;font-size:64px;transform:rotate(-8deg)}
+.punto{background:#FFF6E6;color:#3B2216;border-radius:32px;padding:30px 34px;width:900px;text-align:left;box-shadow:0 10px 0 #9A6A25}
+.punto b{display:block;font-size:40px;line-height:1.15}
+.punto span{display:block;font-size:30px;margin-top:8px;color:#7a5a3a}
+.reloj{position:relative;width:590px;height:590px}
+.historia .reloj{width:880px;height:880px}
+.reloj .cara{position:absolute;inset:0;border-radius:50%;background:#FFF6E6;border:14px solid #ECBE48;box-shadow:0 0 0 10px #3B2216,0 0 80px rgba(236,190,72,.6)}
+.reloj .b{position:absolute;width:15%;}
+.reloj .b img{width:100%;border-radius:10px;border:3px solid #3B2216;display:block}
+.reloj .mano{position:absolute;left:50%;top:50%;width:14px;height:40%;background:#3B2216;border-radius:8px;transform-origin:50% 100%;transform:translate(-50%,-100%) rotate(-8deg)}
+.reloj .mano2{height:30%;width:18px;transform:translate(-50%,-100%) rotate(0deg)}
+.reloj .centro{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#D33A2A;border:5px solid #3B2216}
+.reloj .cr{position:absolute;left:50%;top:50%;width:30%;transform:translate(-50%,-40%)}
+</style>
+</head>
+<body>
+<svg class="nieve" id="nieve"></svg>
+<div class="w" id="w"></div>
+<script>
+var q = new URLSearchParams(location.search), v = Number(q.get("v") || "1"), f = q.get("f") || "post";
+var H = f === "historia" ? 1920 : 1350;
+document.body.style.height = H + "px"; document.documentElement.style.height = H + "px";
+document.getElementById("w").style.height = H + "px";
+document.body.classList.add(f);
+var R = "../public/img/";
+var WA = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>';
+var CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2F7D5B"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var GORRO = '<svg class="gorro" viewBox="0 0 120 100"><path d="M14 78 C30 40 62 10 104 18 C88 30 84 52 92 78 Z" fill="#D33A2A" stroke="#3B2216" stroke-width="4"/><path d="M104 18 C112 34 112 40 106 50" fill="none" stroke="#D33A2A" stroke-width="10" stroke-linecap="round"/><circle cx="105" cy="54" r="11" fill="#FFF6E6" stroke="#3B2216" stroke-width="3"/><rect x="6" y="72" width="94" height="22" rx="11" fill="#FFF6E6" stroke="#3B2216" stroke-width="4"/></svg>';
+var IDS = ["jicama-limon", "jicama-chile", "jicama-rancherito", "jicama-esquite", "jicama-habanero", "pepino-limon", "pepino-adobado", "camote-limon", "camote-adobado", "platano-natural", "platano-sal", "platano-canela"];
+var NOM = { "jicama-limon": "Jícama limón", "jicama-chile": "Jícama chile", "jicama-rancherito": "Rancherito", "jicama-esquite": "Esquite", "jicama-habanero": "Habanero", "pepino-limon": "Pepino limón", "pepino-adobado": "Pepino adobado", "camote-limon": "Camote limón", "camote-adobado": "Camote adobado", "platano-natural": "Plátano natural", "platano-sal": "Plátano con sal", "platano-canela": "Canela" };
+function cr(n, w, rot, gorro, extra) {
+  return '<div class="cr" style="width:' + w + 'px;transform:rotate(' + (rot || 0) + 'deg)' + (extra || "") + '"><img src="' + R + 'crunchi/' + n + '.webp">' + (gorro ? GORRO : "") + "</div>";
+}
+function cabeza(tag, h, sub, logo) {
+  return '<div class="top">' + (logo === false ? "" : '<img class="logo" src="' + R + 'logo.svg" alt=""><div class="desc">SNACKS DESHIDRATADOS</div>') +
+    (tag ? '<div class="tag">' + tag + "</div>" : "") + '<div class="h">' + h + "</div>" + (sub ? '<p class="sub">' + sub + "</p>" : "") + "</div>";
+}
+var ctaWa = '<div class="cta"><div class="wa">' + WA + "614 235 5166</div><div class=\"web\">CRUNCHITOS.MX</div></div>";
+var ctaPaq = '<div class="cta"><div class="btn">crunchitos.mx/paquete</div><div class="web">O ESCRÍBENOS AL 614 235 5166</div></div>';
+function bolsa(i, w, rot) { return '<img src="' + R + 'bolsas/' + i + '.webp" style="width:' + w + 'px;border-radius:16px;border:5px solid #FFF6E6;box-shadow:0 8px 0 rgba(0,0,0,.25);transform:rotate(' + (rot || 0) + 'deg)">'; }
+function nieve(n, color) {
+  var s = "", W = 1080;
+  for (var i = 0; i < n; i++) { var x = (i * 397) % W, y = (i * 613) % H, r = 4 + (i * 7) % 9; s += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (color || "#FFF6E6") + '" opacity="' + (0.35 + (i % 5) / 10) + '"/>'; }
+  var el = document.getElementById("nieve"); el.setAttribute("viewBox", "0 0 1080 " + H); el.setAttribute("width", 1080); el.setAttribute("height", H); el.innerHTML = s;
+}
+var C4 = function (w, g) { return '<div class="fila">' + cr("jicama", w, -8, g) + cr("pepino", w, 6, g, ";margin-top:-40px") + cr("camote", w, -4, g) + cr("platano", w, 8, g) + "</div>"; };
+var html = "", B = document.body.classList;
+switch (v) {
+  case 1: // 4 dic — llega diciembre
+    nieve(70);
+    html = cabeza("DICIEMBRE", "¡Llegó la temporada más crujiente!", "12 sabores de snacks deshidratados para tus posadas, regalos y antojos.") +
+      '<div class="escena">' + C4(f === "historia" ? 250 : 220, true) + "</div>" + ctaWa;
+    break;
+  case 2: // 6 dic — ¿cuál eres?
+    html = cabeza("JUEGO", "¿Qué sabor eres tú?", "Comenta el tuyo 👇") +
+      '<div class="escena"><div class="grid">' + IDS.map(function (i) { return "<div>" + '<img src="' + R + 'bolsas/' + i + '.webp"><span>' + NOM[i] + "</span></div>"; }).join("") + "</div></div>" + ctaWa;
+    break;
+  case 3: // 8 dic — lana extra
+    B.add("oscuro"); nieve(40, "#ECBE48");
+    html = cabeza("EMPRENDE", "¿Lana extra este diciembre?", "Vende Crunchitos con tus conocidos, en tu negocio o en la oficina.") +
+      '<div class="escena" style="padding-top:' + (f === "historia" ? 120 : 70) + 'px">' + cr("camote", f === "historia" ? 400 : 250, -6, true) + "</div>" +
+      '<div class="chips" style="margin-bottom:26px"><span class="chip">Tú pones tu precio</span><span class="chip">12 sabores</span><span class="chip">Te surtimos en Chihuahua</span></div>' + ctaPaq;
+    break;
+  case 4: // 10 dic — el crunch
+    html = cabeza("", "¡Crujiente de verdad!", "Escucha el crunch 🔊", true) +
+      '<div class="escena"><div style="position:relative">' + cr("jicama", f === "historia" ? 520 : 430, -10, false) +
+      '<div class="burbuja" style="right:-170px;top:-30px">¡crunch!</div><div class="burbuja" style="left:-150px;bottom:20px;font-size:48px;transform:rotate(10deg)">¡crunch!</div></div></div>' + ctaWa;
+    break;
+  case 5: // 12 dic — posada
+    nieve(50);
+    html = cabeza("POSADAS", "¡Llévalos a tu posada!", "Pide por bolsa o por kilo para tus aguinaldos. Te los apartamos.") +
+      '<div class="escena"><div style="position:relative;width:820px;height:' + (f === "historia" ? 760 : 520) + 'px">' +
+      '<svg viewBox="0 0 200 200" style="position:absolute;left:280px;top:0;width:260px"><line x1="100" y1="0" x2="100" y2="40" stroke="#3B2216" stroke-width="4"/><circle cx="100" cy="100" r="46" fill="#D33A2A" stroke="#3B2216" stroke-width="5"/>' +
+      [0, 72, 144, 216, 288].map(function (a, k) { return '<path d="M100 100 L' + (100 + 95 * Math.sin(a * Math.PI / 180)) + " " + (100 - 95 * Math.cos(a * Math.PI / 180)) + '" stroke="' + ["#ECBE48", "#2F7D5B", "#EE8A1C", "#5E9A2A", "#FFF6E6"][k] + '" stroke-width="22" stroke-linecap="round"/>'; }).join("") +
+      '<circle cx="100" cy="100" r="40" fill="#D33A2A" stroke="#3B2216" stroke-width="5"/></svg>' +
+      '<div style="position:absolute;left:40px;bottom:0">' + bolsa("platano-canela", 170, -14) + "</div>" +
+      '<div style="position:absolute;left:250px;bottom:30px">' + bolsa("jicama-habanero", 170, 8) + "</div>" +
+      '<div style="position:absolute;left:460px;bottom:0">' + bolsa("camote-adobado", 170, -6) + "</div>" +
+      '<div style="position:absolute;right:0;bottom:20px">' + cr("platano", 190, 10, true) + "</div>" +
+      "</div></div>" + ctaWa;
+    break;
+  case 6: // 14 dic — intercambio
+    B.add("verde"); nieve(50);
+    html = cabeza("INTERCAMBIO", "El regalo que sí se acaba", "Snacks deshidratados para el intercambio, la oficina o la familia.") +
+      '<div class="escena"><div style="position:relative;width:640px;height:' + (f === "historia" ? 700 : 500) + 'px">' +
+      '<svg viewBox="0 0 200 170" style="position:absolute;left:150px;bottom:0;width:340px"><rect x="14" y="60" width="172" height="104" rx="10" fill="#ECBE48" stroke="#3B2216" stroke-width="5"/><rect x="88" y="60" width="24" height="104" fill="#D33A2A"/><rect x="6" y="40" width="188" height="30" rx="8" fill="#FFF6E6" stroke="#3B2216" stroke-width="5"/><path d="M100 40 C70 0 40 20 70 40 M100 40 C130 0 160 20 130 40" fill="none" stroke="#D33A2A" stroke-width="10" stroke-linecap="round"/></svg>' +
+      '<div style="position:absolute;left:30px;bottom:110px">' + bolsa("jicama-esquite", 160, -18) + "</div>" +
+      '<div style="position:absolute;right:20px;bottom:120px">' + bolsa("pepino-limon", 160, 16) + "</div>" +
+      '<div style="position:absolute;left:230px;top:0">' + cr("pepino", 180, -6, true) + "</div>" +
+      "</div></div>" + ctaWa;
+    break;
+  case 7: // 16 dic — así empiezas
+    html = cabeza("EMPRENDE", "Así empiezas tu negocio", "") +
+      '<div class="escena"><div class="lista">' + [
+        "<b>Pide tu paquete</b> en crunchitos.mx/paquete y escoge tus sabores",
+        "<b>Vende</b> con tus conocidos, en tu negocio o en la oficina",
+        "<b>Resurte</b> cuando se te acabe: te surtimos en Chihuahua"
+      ].map(function (t, k) { return '<div class="it"><span class="n">' + (k + 1) + "</span><span>" + t + "</span></div>"; }).join("") +
+      "</div></div>" + '<div style="margin-bottom:20px">' + cr("platano", f === "historia" ? 300 : 190, 8, true) + "</div>" + ctaPaq;
+    break;
+  case 8: // 18 dic — dónde encontrarnos
+    html = cabeza("CHIHUAHUA", "¿Dónde los encuentro?", "") +
+      '<div class="escena" style="flex-direction:column;gap:26px"><div class="punto"><b>📍 Tortillería y Abarrotes De Jesús</b><span>C. Egipto 2619, Col. Álamos</span></div>' +
+      '<div style="display:flex;align-items:center;gap:20px">' + cr("jicama", 190, -10, true) + '<p class="sub" style="text-align:left;max-width:600px;margin:0"><b>¿Tienes un negocio?</b><br>Sé el siguiente punto de venta de Crunchitos.</p></div></div>' + ctaWa;
+    break;
+  case 9: // 20 dic — arma tu combinación
+    B.add("oscuro"); nieve(40, "#ECBE48");
+    html = cabeza("RETO", "Arma tu combo perfecto", "¿Cuáles 3 sabores escoges? Comenta tu trío 👇") +
+      '<div class="escena" style="gap:6px">' + bolsa("jicama-habanero", f === "historia" ? 260 : 230, -8) + '<span style="font:400 110px Bubblegum Sans;color:#ECBE48">+</span>' + bolsa("platano-canela", f === "historia" ? 260 : 230, 4) + '<span style="font:400 110px Bubblegum Sans;color:#ECBE48">+</span>' + bolsa("pepino-adobado", f === "historia" ? 260 : 230, 10) + "</div>" + ctaWa;
+    break;
+  case 10: // 22 dic — aguinaldo
+    html = cabeza("EMPRENDE", "Pon a trabajar tu aguinaldo", "Arranca tu negocio de snacks deshidratados con un paquete de Crunchitos.") +
+      '<div class="escena">' + cr("jicama", f === "historia" ? 360 : 290, -8, true) +
+      '<div style="display:flex;flex-direction:column;gap:14px;margin-left:20px;text-align:left">' + ["Inviertes poco", "Vendes en tu zona", "Resurtes cuando quieras"].map(function (t) { return '<div class="it" style="width:auto">' + CHK + "<span><b>" + t + "</b></span></div>"; }).join("") + "</div></div>" + ctaPaq;
+    break;
+  case 11: // 24 dic — Navidad
+    B.add("verde"); nieve(90);
+    html = cabeza("", "¡Feliz Navidad!", "Gracias por crujir con nosotros este año. 🎄") +
+      '<div class="escena">' + C4(f === "historia" ? 250 : 225, true) + "</div>" + '<div class="cta"><div class="web" style="font-size:30px">CRUNCHITOS.MX</div></div>';
+    break;
+  case 12: // 27 dic — recalentado y maratón
+    B.add("noche");
+    html = cabeza("PLAN DE HOY", "Cobija, peli y Crunchitos", "El recalentado pide algo crujiente. 🎬") +
+      '<div class="escena"><div style="position:relative;width:760px;height:' + (f === "historia" ? 680 : 460) + 'px">' +
+      '<svg viewBox="0 0 300 150" style="position:absolute;left:0;bottom:0;width:760px"><rect x="10" y="40" width="280" height="70" rx="26" fill="#8C2C20" stroke="#000" stroke-width="5"/><rect x="0" y="70" width="60" height="70" rx="22" fill="#A8703F" stroke="#000" stroke-width="5"/><rect x="240" y="70" width="60" height="70" rx="22" fill="#A8703F" stroke="#000" stroke-width="5"/><rect x="40" y="90" width="220" height="40" rx="12" fill="#A8703F" stroke="#000" stroke-width="5"/></svg>' +
+      '<div style="position:absolute;left:160px;bottom:90px">' + cr("camote", 210, -8, false) + "</div>" +
+      '<div style="position:absolute;left:380px;bottom:100px">' + cr("platano", 200, 8, false) + "</div>" +
+      '<svg viewBox="0 0 300 80" style="position:absolute;left:120px;bottom:70px;width:520px"><path d="M10 30 C80 0 220 0 290 30 L290 70 L10 70 Z" fill="#5E9A2A" stroke="#000" stroke-width="5"/><path d="M40 30 L40 70 M100 20 L100 70 M160 18 L160 70 M220 22 L220 70" stroke="#2F7D5B" stroke-width="6"/></svg>' +
+      '<div style="position:absolute;right:20px;bottom:110px">' + bolsa("platano-canela", 130, 12) + "</div>" +
+      "</div></div>" + ctaWa;
+    break;
+  case 13: // 29 dic — propósito 2027
+    html = cabeza("PROPÓSITOS 2027", "Este año sí: tu propio negocio", "") +
+      '<div class="escena"><div class="lista" style="width:760px">' + [["Ir al gym", false], ["Ahorrar", false], ["Tener mi propio negocio", true]].map(function (x) {
+        return '<div class="it" style="' + (x[1] ? "background:#2F7D5B;color:#fff" : "") + '">' + (x[1] ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#FFF6E6"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#2F7D5B" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="#3B2216" stroke-width="2.5"/></svg>') + "<span>" + (x[1] ? "<b>" + x[0] + "</b> con Crunchitos" : x[0]) + "</span></div>";
+      }).join("") + "</div>" + '<div style="margin-left:10px">' + cr("pepino", 200, 10, false) + "</div></div>" + ctaPaq;
+    break;
+  case 14: // 31 dic — 12 uvas, 12 sabores
+    B.add("noche"); nieve(60, "#ECBE48");
+    var rel = '<div class="reloj"><div class="cara"></div>' + IDS.map(function (i, k) {
+      var a = (k + 1) * 30 * Math.PI / 180, rr = 40;
+      return '<div class="b" style="left:' + (50 + rr * Math.sin(a) - 7.5) + "%;top:" + (50 - rr * Math.cos(a) - 10) + '%"><img src="' + R + "bolsas/" + i + '.webp"></div>';
+    }).join("") + '<div class="mano"></div><div class="mano mano2"></div><div class="centro"></div></div>';
+    html = cabeza("AÑO NUEVO", "12 uvas, 12 sabores", "Un sabor por campanada… ¡y un deseo crujiente para 2027! 🎆") +
+      '<div class="escena">' + rel + "</div>" + ctaWa;
+    break;
+  case 15: // 2 ene — empieza enero vendiendo
+    B.add("oscuro");
+    html = cabeza("ENERO", "Empieza el año vendiendo", "Arma tu negocio de snacks deshidratados desde el primer mes.") +
+      '<div class="escena">' + cr("camote", f === "historia" ? 380 : 300, -6, false) +
+      '<div style="display:flex;flex-direction:column;gap:14px;margin-left:24px;text-align:left">' + ["Tu paquete inicial", "Tus sabores favoritos", "Clientes de tu zona"].map(function (t) { return '<div class="it" style="width:auto">' + CHK + "<span><b>" + t + "</b></span></div>"; }).join("") + "</div></div>" + ctaPaq;
+    break;
+}
+document.getElementById("w").innerHTML = html;
+</script>
+</body>
+</html>

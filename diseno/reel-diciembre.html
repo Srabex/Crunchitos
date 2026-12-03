@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reels · diciembre 2026</title>
+<!-- Animaciones para reels 1080x1920. ?r=crunch|pinata|uvas. El tiempo lo controla window.setT(segundos) para grabar cuadro por cuadro. -->
+<style>
+@font-face{font-family:"Bubblegum Sans";src:url(../public/fonts/BubblegumSans.woff) format("woff")}
+@font-face{font-family:"Gochi Hand";src:url(../public/fonts/GochiHand.woff) format("woff")}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Medium.woff) format("woff");font-weight:500}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Bold.woff) format("woff");font-weight:700}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1920px;overflow:hidden}
+body{position:relative;font-family:Poppins,sans-serif;color:#3B2216;text-align:center;
+  background:#ECBE48 repeating-conic-gradient(from var(--g,0deg) at 50% 50%,rgba(255,246,230,.16) 0deg 7deg,rgba(255,246,230,0) 7deg 14deg)}
+body.noche{background:radial-gradient(circle at 50% 45%,#3d2a5c 0,#1d1430 70%);color:#FFF6E6}
+.a{position:absolute;will-change:transform,opacity}
+.logo{left:50%;top:150px;width:360px;margin-left:-180px;filter:drop-shadow(0 6px 0 #9A6A25)}
+.h{left:0;right:0;font-family:"Gochi Hand";font-size:112px;line-height:1.02;color:#FFF6E6;text-shadow:0 7px 0 #9A6A25,3px 7px 0 #9A6A25,-3px 7px 0 #9A6A25;padding:0 60px}
+.noche .h{color:#ECBE48;text-shadow:0 7px 0 #000}
+.sub{left:0;right:0;font-size:42px;font-weight:500;padding:0 90px}
+.wa{left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:14px;background:#1F9D55;color:#fff;font-weight:700;font-size:46px;padding:22px 50px;border-radius:60px;box-shadow:0 8px 0 #167A41;white-space:nowrap}
+.wa svg{width:50px;height:50px}
+.web{left:0;right:0;font-weight:700;font-size:28px;letter-spacing:6px}
+.burbuja{font-family:"Bubblegum Sans";color:#D33A2A;background:#FFF6E6;border:7px solid #3B2216;border-radius:50% 50% 50% 10%;padding:20px 40px;font-size:80px;white-space:nowrap}
+.bolsa{width:230px;border-radius:18px;border:6px solid #FFF6E6;box-shadow:0 10px 0 rgba(0,0,0,.25)}
+.miga{width:22px;height:16px;border-radius:40%;background:#E8C9A0;border:3px solid #9A6A25}
+</style>
+</head>
+<body>
+<div id="s"></div>
+<script>
+var r = new URLSearchParams(location.search).get("r") || "crunch", R = "../public/img/", S = document.getElementById("s");
+var WA = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>';
+var GORRO = '<svg viewBox="0 0 120 100" style="position:absolute;width:62%;left:36%;top:-30%;transform:rotate(18deg)"><path d="M14 78 C30 40 62 10 104 18 C88 30 84 52 92 78 Z" fill="#D33A2A" stroke="#3B2216" stroke-width="4"/><path d="M104 18 C112 34 112 40 106 50" fill="none" stroke="#D33A2A" stroke-width="10" stroke-linecap="round"/><circle cx="105" cy="54" r="11" fill="#FFF6E6" stroke="#3B2216" stroke-width="3"/><rect x="6" y="72" width="94" height="22" rx="11" fill="#FFF6E6" stroke="#3B2216" stroke-width="4"/></svg>';
+var IDS = ["jicama-limon", "jicama-chile", "jicama-rancherito", "jicama-esquite", "jicama-habanero", "pepino-limon", "pepino-adobado", "camote-limon", "camote-adobado", "platano-natural", "platano-sal", "platano-canela"];
+function el(cls, html, css) { var d = document.createElement("div"); d.className = "a " + (cls || ""); if (html) d.innerHTML = html; if (css) d.style.cssText += css; S.appendChild(d); return d; }
+function crunchi(n, w, gorro) { return el("", '<div style="position:relative;width:' + w + 'px"><img src="' + R + "crunchi/" + n + '.webp" style="width:100%;display:block">' + (gorro ? GORRO : "") + "</div>"); }
+var cl = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
+var ease = function (x) { x = cl(x, 0, 1); return 1 - Math.pow(1 - x, 3); };
+var back = function (x) { x = cl(x, 0, 1); var c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+function pon(e, x, y, s, rot, op) { e.style.left = x + "px"; e.style.top = y + "px"; e.style.transform = "translate(-50%,-50%) scale(" + s + ") rotate(" + (rot || 0) + "deg)"; e.style.opacity = op === undefined ? 1 : op; }
+function cierre(t0, titulo, sub) {
+  var logo = el("", '<img src="' + R + 'logo.svg" style="width:360px;filter:drop-shadow(0 6px 0 #9A6A25)">');
+  var h = el("h", titulo), s = el("sub", sub || ""), wa = el("wa", WA + "614 235 5166"), web = el("web", "CRUNCHITOS.MX");
+  logo.style.opacity = 0;
+  return function (t) {
+    wa.style.opacity = 1;
+    var k = ease((t - t0) / 0.6);
+    pon(logo, 540, 230, 0.6 + 0.4 * k, 0, k);
+    h.style.top = (330 + 60 * (1 - k)) + "px"; h.style.opacity = k;
+    s.style.top = (h.offsetHeight + 360) + "px"; s.style.opacity = ease((t - t0 - 0.3) / 0.6);
+    var k2 = back((t - t0 - 0.6) / 0.6); wa.style.top = "1560px"; wa.style.transform = "translateX(-50%) scale(" + Math.max(0, k2) + ")";
+    web.style.top = "1690px"; web.style.opacity = ease((t - t0 - 0.9) / 0.5);
+  };
+}
+var DUR, pinta;
+if (r === "crunch") {
+  DUR = 8;
+  var c = crunchi("jicama", 520, false);
+  var b1 = el("burbuja", "¡crunch!"), b2 = el("burbuja", "¡crunch!"), b3 = el("burbuja", "¡CRUNCH!");
+  var migas = []; for (var i = 0; i < 26; i++) migas.push(el("miga"));
+  var bol = IDS.slice(0, 5).map(function (id) { return el("", '<img class="bolsa" src="' + R + "bolsas/" + id + '.webp">'); });
+  var fin = cierre(5.2, "¡Crujiente de verdad!", "12 sabores de snacks deshidratados");
+  pinta = function (t) {
+    document.body.style.setProperty("--g", (t * 12) + "deg");
+    // Crunchi entra corriendo y brinca
+    var x = t < 1 ? 540 - 700 * (1 - ease(t)) : 540, y = 980 - Math.abs(Math.sin(t * 5)) * 60 * (t < 4.6 ? 1 : 0);
+    var cs = t < 4.6 ? 1 : 1 - ease((t - 4.6) / 0.5) * 0.5, cy = t < 4.6 ? y : 980 - ease((t - 4.6) / 0.5) * 30;
+    pon(c, x, cy, cs, Math.sin(t * 6) * 8);
+    [[b1, 1.3, 800, 640, -8], [b2, 2.2, 260, 760, 10], [b3, 3.1, 560, 520, -4]].forEach(function (b) {
+      var k = t - b[1], vis = k > 0 && t < 4.8; pon(b[0], b[2], b[3], vis ? back(k / 0.35) * (1 + 0.05 * Math.sin(k * 20)) : 0, b[4], vis ? 1 : 0);
+    });
+    migas.forEach(function (m, i) {
+      var t0 = 1.3 + (i % 3) * 0.9, k = t - t0, a = i * 137.5 * Math.PI / 180, v = 380 + (i * 53) % 300;
+      if (k < 0 || k > 1.4 || t > 4.8) { m.style.opacity = 0; return; }
+      pon(m, 540 + Math.cos(a) * v * k, 980 + Math.sin(a) * v * k + 500 * k * k, 1, k * 400, 1 - k / 1.4);
+    });
+    bol.forEach(function (b, i) {
+      var k = back((t - 4.7 - i * 0.12) / 0.5); pon(b, 140 + i * 200, 1290 + (1 - Math.max(0, k)) * 700, 0.85, (i - 2) * 6, t > 4.7 ? 1 : 0);
+    });
+    if (t > 5.2) fin(t); else S.querySelectorAll(".h,.sub,.wa,.web").forEach(function (e) { e.style.opacity = 0; });
+  };
+} else if (r === "pinata") {
+  DUR = 9;
+  var cuerda = el("", '<div style="width:6px;height:420px;background:#3B2216"></div>');
+  var pin = el("", '<svg viewBox="0 0 200 200" width="420"><circle cx="100" cy="100" r="46" fill="#D33A2A" stroke="#3B2216" stroke-width="5"/>' +
+    [0, 72, 144, 216, 288].map(function (a, k) { return '<path d="M100 100 L' + (100 + 95 * Math.sin(a * Math.PI / 180)) + " " + (100 - 95 * Math.cos(a * Math.PI / 180)) + '" stroke="' + ["#ECBE48", "#2F7D5B", "#EE8A1C", "#5E9A2A", "#FFF6E6"][k] + '" stroke-width="22" stroke-linecap="round"/>'; }).join("") +
+    '<circle cx="100" cy="100" r="40" fill="#D33A2A" stroke="#3B2216" stroke-width="5"/></svg>');
+  var palo = el("", '<div style="width:22px;height:380px;background:linear-gradient(#ECBE48 0 20%,#D33A2A 20% 40%,#ECBE48 40% 60%,#D33A2A 60% 80%,#ECBE48 80%);border:4px solid #3B2216;border-radius:12px"></div>');
+  var cp = crunchi("platano", 330, true);
+  var pzs = []; for (var j = 0; j < 8; j++) pzs.push(el("", '<div style="width:70px;height:70px;background:' + ["#D33A2A", "#ECBE48", "#2F7D5B", "#EE8A1C"][j % 4] + ';border:4px solid #3B2216;border-radius:8px"></div>'));
+  var caen = IDS.map(function (id) { return el("", '<img class="bolsa" src="' + R + "bolsas/" + id + '.webp" style="width:170px">'); });
+  var boom = el("burbuja", "¡PUM!");
+  var fin2 = cierre(6.2, "¡Llévalos a tu posada!", "Por bolsa o por kilo para tus aguinaldos");
+  pinta = function (t) {
+    document.body.style.setProperty("--g", (t * 10) + "deg");
+    var roto = t > 3.4, sw = Math.sin(t * 2.4) * 16 * (roto ? 0 : 1);
+    var px = 540 + Math.sin(sw * Math.PI / 180) * 420, py = 300 + Math.cos(sw * Math.PI / 180) * 420;
+    pon(cuerda, 540 + Math.sin(sw * Math.PI / 180) * 210, 300 + 210, 1, -sw, roto ? 1 - ease((t - 3.4) / 0.3) : 1);
+    pon(pin, px, py, roto ? 1 + (t - 3.4) * 2 : 1, sw * 2, roto ? 0 : 1);
+    // Crunchi da 3 golpes
+    var golpe = [1.2, 2.2, 3.2].reduce(function (a, g) { var k = t - g; return a + (k > -0.3 && k < 0.2 ? Math.sin((k + 0.3) / 0.5 * Math.PI) : 0); }, 0);
+    var salida = t > 5.8 ? ease((t - 5.8) / 0.5) * 1.6 : 0;
+    pon(cp, 760, 1260 + salida * 700, 1, -6 + golpe * 4);
+    pon(palo, 640 - golpe * 60, 980 - golpe * 40 + salida * 700, 1, -35 - golpe * 45);
+    pon(boom, 700, 620, roto && t < 4 ? back((t - 3.4) / 0.25) : 0, -10, roto && t < 4 ? 1 : 0);
+    pzs.forEach(function (p, i) { var k = t - 3.4, a = i * 45 * Math.PI / 180; if (!roto || k > 1.2) { p.style.opacity = 0; return; } pon(p, px + Math.cos(a) * 500 * k, py + Math.sin(a) * 500 * k + 700 * k * k, 1, k * 500, 1 - k / 1.2); });
+    caen.forEach(function (b, i) {
+      var k = t - 3.45 - i * 0.07; if (!roto || k < 0) { b.style.opacity = 0; return; }
+      var xx = 140 + (i % 6) * 160 + (i > 5 ? 80 : 0), yf = 1250 + (i > 5 ? 170 : 0), y = Math.min(yf, py + 900 * k * k);
+      var fy = t > 6.2 ? ease((t - 6.2) / 0.6) : 0;
+      pon(b, xx, y + fy * (i > 5 ? -260 : -240) + 0, 1 - fy * 0.15, (i * 23) % 30 - 15, 1);
+    });
+    if (t > 6.2) fin2(t); else S.querySelectorAll(".h,.sub,.wa,.web").forEach(function (e) { e.style.opacity = 0; });
+  };
+} else {
+  DUR = 11; document.body.classList.add("noche");
+  var reloj = el("", '<div style="width:860px;height:860px;border-radius:50%;background:#FFF6E6;border:16px solid #ECBE48;box-shadow:0 0 0 12px #3B2216,0 0 90px rgba(236,190,72,.6)"></div>');
+  var bs = IDS.map(function (id) { return el("", '<img src="' + R + "bolsas/" + id + '.webp" style="width:130px;border-radius:12px;border:4px solid #3B2216;display:block">'); });
+  var mano = el("", '<div style="width:16px;height:330px;background:#3B2216;border-radius:8px"></div>');
+  var centro = el("", '<div style="width:50px;height:50px;border-radius:50%;background:#D33A2A;border:5px solid #3B2216"></div>');
+  var num = el("", "", "font:400 230px 'Bubblegum Sans';color:#ECBE48;text-shadow:0 8px 0 #000");
+  var tit = el("h", "12 uvas, 12 sabores"); tit.style.top = "150px";
+  var fuegos = []; for (var f = 0; f < 5; f++) { var g = []; for (var p = 0; p < 14; p++) g.push(el("", "", "width:18px;height:18px;border-radius:50%;background:" + ["#ECBE48", "#D33A2A", "#5E9A2A", "#EE8A1C", "#FFF6E6"][f])); fuegos.push(g); }
+  var logo3 = el("", '<img src="' + R + 'logo.svg" style="width:360px;filter:drop-shadow(0 6px 0 #000)">');
+  var cr3 = ["jicama", "pepino", "camote", "platano"].map(function (n) { return crunchi(n, 200, true); });
+  var feliz = el("h", "¡Feliz 2027!"), sub3 = el("sub", "Un deseo crujiente por cada sabor"), wa3 = el("wa", WA + "614 235 5166"), web3 = el("web", "CRUNCHITOS.MX");
+  pinta = function (t) {
+    var paso = Math.floor(cl((t - 0.8) / 0.55, 0, 12)), out = t > 8 ? ease((t - 8) / 0.6) : 0;
+    tit.style.opacity = 1 - out;
+    pon(reloj, 540, 980, 1 - out * 0.4, 0, 1 - out);
+    bs.forEach(function (b, i) {
+      var a = (i + 1) * 30 * Math.PI / 180, on = i < paso, k = (t - 0.8 - i * 0.55) / 0.3;
+      pon(b, 540 + 330 * Math.sin(a), 980 - 330 * Math.cos(a), (on ? 0.85 + 0.35 * back(Math.min(1, k)) - 0.2 * ease(k - 1) : 0.75), 0, (on ? 1 : 0.25) * (1 - out));
+    });
+    var ang = paso * 30 + (t > 0.8 && paso < 12 ? ease(((t - 0.8) % 0.55) / 0.15) * 0 : 0);
+    mano.style.left = "540px"; mano.style.top = "980px"; mano.style.transformOrigin = "50% 100%"; mano.style.transform = "translate(-50%,-100%) rotate(" + ang + "deg)"; mano.style.opacity = 1 - out;
+    pon(centro, 540, 980, 1, 0, 1 - out);
+    num.textContent = paso ? String(paso) : ""; pon(num, 540, 985, 1 + 0.15 * Math.max(0, 1 - ((t - 0.8) % 0.55) / 0.2), 0, (paso && paso < 12 ? 1 : paso === 12 && t < 8 ? 1 : 0) * (1 - out));
+    fuegos.forEach(function (g, fi) {
+      var t0 = 8.2 + fi * 0.35, k = t - t0, cx = [300, 780, 540, 220, 860][fi], cy = [600, 520, 380, 900, 860][fi];
+      g.forEach(function (d, i) { var a = i / g.length * Math.PI * 2; if (k < 0 || k > 1.3) { d.style.opacity = 0; return; } pon(d, cx + Math.cos(a) * 260 * ease(k), cy + Math.sin(a) * 260 * ease(k) + 80 * k * k, 1 - k * 0.4, 0, 1 - k / 1.3); });
+    });
+    var kf = ease((t - 8.5) / 0.6);
+    pon(logo3, 540, 300, 0.7 + 0.3 * kf, 0, kf);
+    cr3.forEach(function (c, i) { var kc = back((t - 8.7 - i * 0.12) / 0.5); pon(c, 195 + i * 230, 760 + (i % 2 ? -30 : 0), Math.max(0, kc), (i % 2 ? 6 : -6) + Math.sin(t * 5 + i) * 5, t > 8.7 ? 1 : 0); });
+    feliz.style.top = (1080 + 60 * (1 - kf)) + "px"; feliz.style.opacity = kf;
+    sub3.style.top = "1240px"; sub3.style.opacity = ease((t - 8.9) / 0.5);
+    wa3.style.top = "1560px"; wa3.style.transform = "translateX(-50%) scale(" + Math.max(0, back((t - 9.2) / 0.6)) + ")";
+    web3.style.top = "1690px"; web3.style.opacity = ease((t - 9.5) / 0.5);
+  };
+}
+window.DUR = DUR; window.setT = function (t) { pinta(t); };
+setT(0);
+</script>
+</body>
+</html>
