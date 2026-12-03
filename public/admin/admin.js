@@ -920,7 +920,7 @@
       if (cs.length) {
         g.textAlign = "left"; g.fillStyle = "#3B2216"; g.font = "400 38px 'Bubblegum Sans', sans-serif"; g.fillText("En tiendas", 60, y + 20); y += 66;
         g.font = "500 27px Poppins, sans-serif";
-        cs.forEach(function (c) { g.fillText("• " + c.tienda + ": " + c.bolsas + (c.bolsas === 1 ? " bolsa" : " bolsas") + " (hace " + diasDesde(c.ultima) + " días)", 70, y); y += 46; });
+        cs.forEach(function (c) { g.fillText("• " + c.tienda + ": " + c.bolsas + (c.bolsas === 1 ? " bolsa" : " bolsas") + " (" + (diasDesde(c.ultima) === 0 ? "hoy" : diasDesde(c.ultima) === 1 ? "ayer" : "hace " + diasDesde(c.ultima) + " días") + ")", 70, y); y += 46; });
         y += 10;
       }
       g.textAlign = "center"; g.fillStyle = "#9A6A25"; g.font = "500 24px Poppins, sans-serif";
