@@ -254,6 +254,7 @@ async function db(env) {
     id INTEGER PRIMARY KEY AUTOINCREMENT, de TEXT NOT NULL, a TEXT NOT NULL, monto REAL NOT NULL, fecha TEXT NOT NULL,
     nota TEXT NOT NULL DEFAULT '', quien TEXT NOT NULL DEFAULT '', ciudad TEXT NOT NULL DEFAULT 'chihuahua', creado INTEGER NOT NULL)`).run();
   await arreglarTortilleria28(env.DB);
+  await arreglarTortilleria3dic(env.DB);
   // Sabores nuevos (p. ej. plátano natural) entran solos a una base que ya existía, con su orden.
   await env.DB.batch(PRODUCTOS.flatMap(([id, base, nb, sabor, color], i) => [
     env.DB.prepare("INSERT OR IGNORE INTO productos (id, base, nombre_base, sabor, color, orden) VALUES (?,?,?,?,?,?)").bind(id, base, nb, sabor, color, i),
@@ -941,6 +942,49 @@ async function arreglarTortilleria28(DB) {
       ...nuevas.map((x) => DB.prepare(`INSERT INTO movimientos (grupo, tipo, producto_id, cantidad, precio, cliente, nota, quien, fecha, creado, ciudad, consigna)
         VALUES (?, 'venta', ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`).bind(base.grupo, x.id, x.n, x.p, base.cliente, base.nota || "", base.quien, DIA, base.creado, base.ciudad || "chihuahua")),
       DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES (?, ?)").bind(LLAVE, "hecho: " + nuevas.reduce((n, x) => n + x.n, 0) + " vendidas"),
+    ]);
+  } catch (e) { await marcar("error: " + String(e && e.message || e).slice(0, 150)); }
+}
+
+// 3 dic 2026: Sebas registró la consigna nueva (40) en la tortillería ANTES de contar. Contó que de la consigna
+// anterior (39) quedaban 11 (5 plátano natural, 3 jícama limón, 3 habanero): se vendieron 28. Solo corre si lo que
+// hay en la tienda coincide exacto con lo esperado; si no, deja la razón en meta y no toca nada.
+async function arreglarTortilleria3dic(DB) {
+  const LLAVE = "fix_tortilleria_3dic_v1";
+  if (await DB.prepare("SELECT valor FROM meta WHERE llave = ?").bind(LLAVE).first()) return;
+  const marcar = (v) => DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES (?, ?)").bind(LLAVE, v).run();
+  try {
+    const T = "Tortilleria Jesus", DIA = "2026-12-03";
+    const ESPERADO = { "platano-canela": 33, "jicama-habanero": 20, "platano-natural": 11, "jicama-limon": 5, "platano-sal": 4, "pepino-adobado": 4, "pepino-limon": 1, "jicama-rancherito": 1 };
+    const VENDIDAS = { "platano-canela": 13, "jicama-habanero": 7, "platano-natural": 2, "pepino-adobado": 4, "pepino-limon": 1, "jicama-rancherito": 1 };
+    const movs = (await DB.prepare("SELECT * FROM movimientos WHERE TRIM(cliente) = ? ORDER BY fecha, creado").bind(T).all()).results;
+    const hoyCons = movs.filter((m) => m.tipo === "consigna" && m.fecha === DIA).reduce((n, m) => n + m.cantidad, 0);
+    if (hoyCons !== 40) return marcar("omitido: consigna de hoy = " + hoyCons);
+    if (movs.some((m) => m.consigna === 1 && m.fecha === DIA)) return marcar("omitido: ya hay cobro registrado hoy");
+    const tiene = {};
+    for (const m of movs) {
+      if (m.tipo === "consigna") tiene[m.producto_id] = (tiene[m.producto_id] || 0) + m.cantidad;
+      else if (m.consigna === 1 && ["venta", "merma", "devolucion"].includes(m.tipo)) tiene[m.producto_id] = (tiene[m.producto_id] || 0) - m.cantidad;
+    }
+    const ids = new Set([...Object.keys(tiene).filter((k) => tiene[k]), ...Object.keys(ESPERADO)]);
+    for (const k of ids) if ((tiene[k] || 0) !== (ESPERADO[k] || 0)) return marcar("omitido: " + k + " tiene " + (tiene[k] || 0) + ", esperaba " + (ESPERADO[k] || 0));
+    // Precio de cada bolsa vendida: el de la consigna más vieja que todavía tenía de ese sabor (primero en entrar, primero en salir).
+    const filas = [];
+    for (const [id, n] of Object.entries(VENDIDAS)) {
+      let salio = movs.filter((m) => m.producto_id === id && m.consigna === 1 && ["venta", "merma", "devolucion"].includes(m.tipo)).reduce((a, m) => a + m.cantidad, 0);
+      let falta = n;
+      for (const c of movs.filter((m) => m.producto_id === id && m.tipo === "consigna" && m.fecha < DIA)) {
+        const libre = Math.max(0, c.cantidad - salio); salio = Math.max(0, salio - c.cantidad);
+        const t = Math.min(libre, falta); if (t > 0) { filas.push({ id, n: t, p: c.precio }); falta -= t; }
+        if (!falta) break;
+      }
+      if (falta) return marcar("omitido: no alcanza la consigna vieja de " + id);
+    }
+    const g = "g-" + crypto.randomUUID(), ahora = Date.now(), base = movs.find((m) => m.tipo === "consigna" && m.fecha === DIA);
+    await DB.batch([
+      ...filas.map((x) => DB.prepare(`INSERT INTO movimientos (grupo, tipo, producto_id, cantidad, precio, cliente, nota, quien, fecha, creado, ciudad, consigna)
+        VALUES (?, 'venta', ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`).bind(g, x.id, x.n, x.p, base.cliente, "Cobro del 3 dic: quedaban 11 de la consigna anterior", base.quien, DIA, ahora - 60000, base.ciudad || "chihuahua")),
+      DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES (?, ?)").bind(LLAVE, "hecho: " + filas.reduce((n, x) => n + x.n, 0) + " vendidas, $" + filas.reduce((n, x) => n + x.n * x.p, 0)),
     ]);
   } catch (e) { await marcar("error: " + String(e && e.message || e).slice(0, 150)); }
 }
