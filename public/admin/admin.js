@@ -741,13 +741,16 @@
       '<div class="kpi"><span>Si se venden a público</span><strong>' + pesos(quedan * precioPublico()) + "</strong><small>" + pesos(precioPublico()) + " por bolsa</small></div>" +
       '<div class="kpi"><span>Han llegado</span><strong>' + num(t.e) + "</strong><small>bolsas en total</small></div></div>" +
       vApartados() + vConsignas(cs) +
-      '<div class="fila entre" style="margin-top:20px;align-items:center"><h2 style="margin:0">Por sabor</h2><button class="btn chico verde" id="invimg">Compartir como imagen</button></div><div class="caja" style="margin-top:10px;overflow-x:auto"><table><thead><tr><th>Sabor</th><th class=num>Llegó</th><th class=num>Vend.</th><th class=num title="Tomadas y merma">Otras</th><th class=num title="A consigna en tiendas">Tiendas</th><th class=num title="En bodega">Quedan</th></tr></thead><tbody>' + filas +
+      '<div class="fila entre" style="margin-top:20px;align-items:center"><h2 style="margin:0">Por sabor</h2><span class="fila" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn chico" id="dispcli">📲 Mandar a un cliente</button><button class="btn chico verde" id="invimg">Compartir como imagen</button></span></div>' +
+      '<div class="caja" id="dispbox" hidden style="margin-top:10px"><div style="font-weight:600;margin-bottom:4px">Imagen para clientes: los sabores que tienes hoy</div><div style="font-size:14px;color:var(--suave);margin-bottom:10px">Solo salen los sabores con bolsas en tu bodega (sin apartadas ni tiendas). No lleva precios.</div><div class="fila" style="gap:6px;flex-wrap:wrap"><button class="btn chico verde" data-disp="1">Con cuántas hay</button><button class="btn chico claro" data-disp="0">Solo los sabores</button></div></div><div class="caja" style="margin-top:10px;overflow-x:auto"><table><thead><tr><th>Sabor</th><th class=num>Llegó</th><th class=num>Vend.</th><th class=num title="Tomadas y merma">Otras</th><th class=num title="A consigna en tiendas">Tiendas</th><th class=num title="En bodega">Quedan</th></tr></thead><tbody>' + filas +
       "</tbody><tfoot><tr><td>Total</td><td class=num>" + t.e + "</td><td class=num>" + t.v + "</td><td class=num>" + (t.t + t.m) + "</td><td class=num>" + t.c + "</td><td class=num>" + quedan + "</td></tr></tfoot></table></div>" +
       '<p class="vacio">Quedan = disponibles en tu bodega (sin contar las apartadas). Tiendas = dejadas a consigna. Otras = bolsas que se tomaron o se echaron a perder. En rojo: sabores con ' + (D.ajustes.stockBajo || 0) + " bolsas o menos. Si lo que tienes en la mano no cuadra, toca «Ajustar conteo».</p>";
     document.getElementById("llego").onclick = function () { ir("entrada"); };
     document.getElementById("contar").onclick = function () { ir("conteo"); };
     var tb = document.getElementById("traspasar"); if (tb) tb.onclick = function () { ir("traspaso"); };
     document.getElementById("invimg").onclick = function () { imagenInventario(inv, t, quedan, cs, this); };
+    document.getElementById("dispcli").onclick = function () { var x = document.getElementById("dispbox"); x.hidden = !x.hidden; };
+    v.querySelectorAll("[data-disp]").forEach(function (b) { b.onclick = function () { imagenDisponibles(st, b.getAttribute("data-disp") === "1", b); }; });
     v.querySelectorAll("[data-cobrar]").forEach(function (b) { b.onclick = function () { lform = null; ltienda = b.getAttribute("data-cobrar"); ir("liquidar"); }; });
     v.querySelectorAll("[data-recibo]").forEach(function (b) { b.onclick = function () { rgrupo = b.getAttribute("data-recibo"); ir("remision"); }; });
     var nc = document.getElementById("nuevacons"); if (nc) nc.onclick = function () { ir("vender"); form.tipo = "consigna"; pintar(); };
@@ -934,6 +937,63 @@
       Promise.all(["500 29px Poppins", "700 28px Poppins", "400 40px 'Bubblegum Sans'"].map(function (x) { return f.load(x).catch(function () {}); })).then(listo, listo);
     };
     if (logo.complete) go(); else { logo.onload = go; logo.onerror = go; }
+  }
+  // Imagen para clientes: sabores disponibles en bodega con su color (sin precios), para WhatsApp.
+  function imagenDisponibles(st, conCant, btn) {
+    var lista = D.productos.filter(function (p) { return (st[p.id] || 0) > 0; }).map(function (p) { return { nombre: p.nombre_base + " " + p.sabor, color: p.color, q: st[p.id] }; });
+    if (!lista.length) { aviso("No hay bolsas disponibles en bodega.", true); return; }
+    var txt = btn.textContent; btn.textContent = "Armando…"; btn.disabled = true;
+    var c = (D.ciudades || []).find(function (x) { return x.id === ciudad; }) || (D.ciudades || [])[0] || {};
+    var wa = String(c.whatsapp || D.ajustes.whatsapp || "526142355166").replace(/\D/g, "").replace(/^52/, "");
+    if (wa.length === 10) wa = wa.slice(0, 3) + " " + wa.slice(3, 6) + " " + wa.slice(6);
+    var W = 1080, cab = 470, fila = 96, pie = 210;
+    var H = cab + 40 + lista.length * fila + pie;
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var g = cv.getContext("2d");
+    var srcs = ["/img/logo.svg", "/img/crunchi/platano.webp", "/img/crunchi/jicama.webp"], imgs = [], faltan = srcs.length;
+    var dibujar = function () {
+      g.fillStyle = "#FFF6E6"; g.fillRect(0, 0, W, H);
+      g.fillStyle = "#ECBE48"; rr(g, -40, -40, W + 80, cab + 10, 60); g.fill();
+      try { g.drawImage(imgs[0], (W - 440) / 2, 40, 440, 143); } catch (e) {}
+      var cr = function (im, x, y, h) { try { var w = im.naturalWidth ? h * im.naturalWidth / im.naturalHeight : h; g.drawImage(im, x - w / 2, y, w, h); } catch (e) {} };
+      cr(imgs[1], 115, 205, 200); cr(imgs[2], W - 115, 205, 200);
+      g.textAlign = "center"; g.fillStyle = "#3B2216";
+      g.font = "400 76px 'Bubblegum Sans', sans-serif"; g.fillText("¡Esto tengo hoy!", W / 2, 290);
+      g.font = "500 30px Poppins, sans-serif";
+      g.fillText(new Date().toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" }), W / 2, 345);
+      g.font = "600 28px Poppins, sans-serif"; g.fillStyle = "#5B4636";
+      g.fillText(lista.length + (lista.length === 1 ? " sabor disponible" : " sabores disponibles"), W / 2, 400);
+      var y = cab + 30;
+      lista.forEach(function (r) {
+        g.fillStyle = "#fff"; rr(g, 60, y, W - 120, fila - 14, 26); g.fill();
+        var cy = y + (fila - 14) / 2;
+        g.fillStyle = r.color || "#ECBE48"; g.beginPath(); g.arc(118, cy, 24, 0, 7); g.fill();
+        g.strokeStyle = "rgba(59,34,22,.15)"; g.lineWidth = 3; g.stroke();
+        g.fillStyle = "#3B2216"; g.textAlign = "left"; g.font = "600 34px Poppins, sans-serif"; g.fillText(r.nombre, 162, cy + 12);
+        if (conCant) {
+          var tq = r.q + (r.q === 1 ? " bolsa" : " bolsas");
+          g.font = "700 28px Poppins, sans-serif"; var tw = g.measureText(tq).width + 40;
+          g.fillStyle = "#F3ECDD"; rr(g, W - 80 - tw, cy - 26, tw, 52, 26); g.fill();
+          g.fillStyle = "#3B2216"; g.textAlign = "center"; g.fillText(tq, W - 80 - tw / 2, cy + 10);
+        }
+        y += fila;
+      });
+      y += 20;
+      g.fillStyle = "#3B2216"; rr(g, 60, y, W - 120, 120, 30); g.fill();
+      g.textAlign = "center"; g.fillStyle = "#ECBE48"; g.font = "400 46px 'Bubblegum Sans', sans-serif";
+      g.fillText("Pídelos por WhatsApp: " + wa, W / 2, y + 58);
+      g.fillStyle = "#FFF6E6"; g.font = "500 26px Poppins, sans-serif"; g.fillText("crunchitos.mx", W / 2, y + 98);
+      cv.toBlob(function (b) {
+        btn.textContent = txt; btn.disabled = false;
+        entregarImagen(b, "Crunchitos disponibles " + hoyLocal() + ".png");
+      }, "image/png");
+    };
+    var go = function () {
+      var f = document.fonts;
+      if (!f || !f.load) return dibujar();
+      Promise.all(["600 34px Poppins", "500 30px Poppins", "700 28px Poppins", "400 76px 'Bubblegum Sans'"].map(function (x) { return f.load(x).catch(function () {}); })).then(dibujar, dibujar);
+    };
+    srcs.forEach(function (src, i) { var im = new Image(); imgs[i] = im; im.onload = im.onerror = function () { if (--faltan === 0) go(); }; im.src = src; });
   }
   // Reporte "Cómo vamos" como imagen para el grupo de socios (interno).
   function imagenReporte(r, btn) {
