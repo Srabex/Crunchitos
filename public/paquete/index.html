@@ -78,6 +78,10 @@ input:focus{outline:none;border-color:var(--amarillo)}
 .paq .n small{display:block;font:600 11px Poppins,sans-serif;letter-spacing:1px}
 .paq .t{flex:1}.paq .t b{display:block;font-size:16px}.paq .t span{font-size:13px;opacity:.75}
 .paq .p{font-weight:700;font-size:17px;white-space:nowrap}
+.paq .t .gana{display:block;opacity:1;font-size:14px;font-weight:600;color:#1E7A3C;margin-top:4px}
+.paq .t .gana{display:table;background:#E4F4E8;border-radius:10px;padding:3px 9px;line-height:1.4}
+.paq .t .gana strong{font-size:16px}.paq .t .gana small{font-weight:500;font-size:12px;opacity:.85}
+.nota-gana{font-size:13px;opacity:.75;margin:8px 4px 0}
 .reco{display:inline-block;background:var(--wa);color:#fff;font-size:10px;font-weight:700;letter-spacing:1px;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 .cuenta{position:sticky;top:0;z-index:5;background:var(--tinta);color:var(--crema);border-radius:16px;padding:10px 14px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;font-weight:600}
 .cuenta b{font-size:20px;color:var(--amarillo)}
@@ -106,6 +110,7 @@ input:focus{outline:none;border-color:var(--amarillo)}
   <div class="elige-ciudad" hidden style="margin-top:16px"></div>
   <h2>1. Tu paquete</h2>
   <div class="paqs" id="paqs"></div>
+  <p class="nota-gana">Ganancia calculada con el precio sugerido al público de $55 por bolsa. Tú decides a cuánto vender.</p>
 
   <h2>2. Tus sabores</h2>
   <div class="caja">
@@ -156,6 +161,7 @@ input:focus{outline:none;border-color:var(--amarillo)}
     ["camote-adobado", "Camote", "adobado", "#C88A5F"], ["platano-natural", "Plátano", "natural", "#EEC14A"],
     ["platano-sal", "Plátano", "con sal", "#ECBE48"], ["platano-canela", "Plátano", "azúcar y canela", "#F2C54C"]
   ];
+  var SUGERIDO = 55; // precio sugerido al público por bolsa
   var PAQ = [
     { id: "inicial", nombre: "Paquete Inicial", n: 36, precio: 1500, sub: "Para empezar" },
     { id: "emprendedor", nombre: "Paquete Emprendedor", n: 75, precio: 3000, sub: "El que más conviene", reco: 1 },
@@ -172,7 +178,8 @@ input:focus{outline:none;border-color:var(--amarillo)}
 
   $("paqs").innerHTML = PAQ.map(function (p) {
     return '<button type="button" class="paq" data-paq="' + p.id + '"><span class="n">' + p.n + "<small>BOLSAS</small></span>" +
-      '<span class="t"><b>' + p.nombre + (p.reco ? '<span class="reco">RECOMENDADO</span>' : "") + "</b><span>" + p.sub + " · " + pesos(Math.round(p.precio / p.n * 100) / 100) + " c/u</span></span>" +
+      '<span class="t"><b>' + p.nombre + (p.reco ? '<span class="reco">RECOMENDADO</span>' : "") + "</b><span>" + p.sub + " · " + pesos(Math.round(p.precio / p.n * 100) / 100) + " c/u</span>" +
+      '<span class="gana">💰 Ganas <strong>' + pesos(p.n * SUGERIDO - p.precio) + "</strong> <small>vendiendo a " + pesos(SUGERIDO) + "</small></span></span>" +
       '<span class="p">' + pesos(p.precio) + "</span></button>";
   }).join("");
   $("sabores").innerHTML = SABORES.map(function (s) {
