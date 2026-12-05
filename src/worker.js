@@ -479,7 +479,7 @@ async function guardarMovimiento(D, yo, body) {
   const nota = texto(body.nota, 300);
   let anticipo = tipo === "apartado" ? Math.round((Number(body.anticipo) || 0) * 100) / 100 : 0;
   if (!Number.isFinite(anticipo) || anticipo < 0 || anticipo > 1000000) return error("Revisa el anticipo.");
-  const pagoEnt = tipo === "entrada" ? (String(body.pago || "caja") === "caja" ? "caja" : await cobroDe(D, { cobro: body.pago }, yo)) : "";
+  const pagoEnt = tipo === "entrada" ? await pagoDe(D, body.pago, yo) : "";
   const st = items.map((i, k) =>
     D.prepare(`INSERT INTO movimientos (grupo, tipo, producto_id, cantidad, precio, cliente, nota, quien, fecha, creado, ciudad, anticipo, pago)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(grupo, tipo, i.id, i.n, precio, cliente, nota, yo, fecha, ahora, ciudad, k === 0 ? anticipo : 0, pagoEnt));
@@ -739,7 +739,7 @@ async function api(req, env, url) {
   }
   const mPagoE = /^\/movimientos\/([^/]+)\/pago$/.exec(ruta);
   if (mPagoE && metodo === "POST") {
-    const pago = String(body.pago || "caja") === "caja" ? "caja" : await cobroDe(D, { cobro: body.pago }, yo);
+    const pago = await pagoDe(D, body.pago, yo);
     await D.prepare("UPDATE movimientos SET pago = ? WHERE grupo = ? AND tipo = 'entrada'").bind(pago, decodeURIComponent(mPagoE[1])).run();
     return json({ ok: true });
   }
@@ -829,7 +829,7 @@ async function api(req, env, url) {
     if (!Number.isFinite(monto) || monto <= 0 || monto > 1000000) return error("Pon el monto del gasto.");
     const categoria = CATEGORIAS.includes(body.categoria) ? body.categoria : "otro";
     const fecha = esFecha(body.fecha) ? body.fecha : hoyChihuahua();
-    const pago = limpiarCorreo(body.pago) || yo;
+    const pago = await pagoDe(D, body.pago, yo);
     await D.prepare(`INSERT INTO gastos (fecha, categoria, concepto, monto, pago, nota, quien, creado, ciudad) VALUES (?,?,?,?,?,?,?,?,?)`)
       .bind(fecha, categoria, texto(body.concepto, 80), Math.round(monto * 100) / 100, pago, texto(body.nota, 300), yo, Date.now(), await ciudadDe(D, body, yo)).run();
     return json({ ok: true });
@@ -1028,6 +1028,13 @@ async function arreglarTortilleria3dic(DB) {
 }
 
 // Quién cobró: el dueño o alguien del equipo; si no viene o no existe, el que registra.
+// De dónde salió el dinero: "caja:<correo>" (caja que traía esa persona) o "<correo>" (inversión de su bolsa).
+async function pagoDe(D, v, yo) {
+  const t = String(v || "").trim().toLowerCase();
+  if (!t || t === "caja") return "caja:" + yo;
+  if (t.startsWith("caja:")) return "caja:" + (await cobroDe(D, { cobro: t.slice(5) }, yo));
+  return cobroDe(D, { cobro: t }, yo);
+}
 async function cobroDe(D, body, yo) {
   const c = String((body && body.cobro) || "").trim().toLowerCase();
   if (!c || c === yo) return yo;
