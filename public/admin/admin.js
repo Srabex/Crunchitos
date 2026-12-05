@@ -28,9 +28,11 @@
   }
   function api(metodo, ruta, body) {
     if (body && metodo !== "GET" && ciudad && ciudad !== "todas" && body.ciudad === undefined) body.ciudad = ciudad;
+    var hd = body ? { "content-type": "application/json" } : {};
+    try { var ses = localStorage.getItem("crunchitos-sesion"); if (ses) hd["x-sesion"] = ses; } catch (e) {}
     return fetch("/api" + ruta, {
       method: metodo,
-      headers: body ? { "content-type": "application/json" } : {},
+      headers: hd,
       body: body ? JSON.stringify(body) : undefined,
       credentials: "same-origin"
     }).then(function (r) {
@@ -280,6 +282,7 @@
       p.then(function (r) {
         b.disabled = false;
         if (!r.ok) { err.textContent = r.error || "Algo falló."; return; }
+        if (paso2 && r.sesion) { try { localStorage.setItem("crunchitos-sesion", r.sesion); } catch (e) {} }
         if (paso2) { app.innerHTML = '<p class="cargando">Entrando…</p>'; cargar(); }
         else { pintarLogin(campo.value.trim().toLowerCase()); if (r.prueba) document.getElementById("cod").value = r.prueba; }
       });
@@ -301,7 +304,7 @@
         var actual = vista === "liquidar" || vista === "entrada" || vista === "remision" || vista === "conteo" || vista === "traspaso" ? "inventario" : vista;
         return '<button data-v="' + t[0] + '"' + (actual === t[0] ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t[0]] + "</svg>" + t[1] + "</button>";
       }).join("") + "</nav>";
-    document.getElementById("salir").onclick = function () { api("POST", "/logout").then(function () { pintarLogin(); }); };
+    document.getElementById("salir").onclick = function () { api("POST", "/logout").then(function () { try { localStorage.removeItem("crunchitos-sesion"); } catch (e) {} pintarLogin(); }); };
     app.querySelectorAll(".tabs button").forEach(function (b) {
       b.onclick = function () { ir(b.getAttribute("data-v")); };
     });

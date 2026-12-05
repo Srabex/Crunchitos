@@ -300,7 +300,8 @@ async function permitidos(D) {
 // ————————————————————————— sesión
 
 async function sesion(req, env, D) {
-  const valor = leerCookie(req, COOKIE);
+  // Cookie normal; si el navegador no la guarda (navegador de WhatsApp, cookies bloqueadas), el panel manda el mismo valor en x-sesion.
+  const valor = leerCookie(req, COOKIE) || req.headers.get("x-sesion") || "";
   if (!valor) return null;
   const m = /^(.+)\.(\d+)\.([0-9a-f]{64})$/.exec(valor);
   if (!m) return null;
@@ -372,7 +373,7 @@ async function verificar(env, D, body) {
   await D.prepare("DELETE FROM codigos WHERE email = ?").bind(email).run();
   const expira = Date.now() + DIAS_SESION * 86_400_000;
   const valor = `${encodeURIComponent(email)}.${expira}.${await hmac(env, `${email}.${expira}`)}`;
-  return json({ ok: true }, 200, {
+  return json({ ok: true, sesion: valor }, 200, {
     "set-cookie": `${COOKIE}=${valor}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${DIAS_SESION * 86400}`,
   });
 }
