@@ -331,7 +331,7 @@
 
   // ——— estructura
   function pintar() {
-    var tabs = [["inicio", "Inicio"], ["vender", "Vender"], ["gastos", "Gastos"], ["inventario", "Inventario"], ["historial", "Historial"], ["archivos", "Archivos"], ["ajustes", "Ajustes"]];
+    var tabs = [["inicio", "Inicio"], ["vender", "Vender"], ["gastos", "Inversión"], ["inventario", "Inventario"], ["historial", "Historial"], ["archivos", "Archivos"], ["ajustes", "Ajustes"]];
     app.innerHTML =
       '<header class="top"><img src="/img/logo.svg" alt="Crunchitos"><div class="quien">' +
       esc(nombrePersona(D.yo)) +
@@ -484,7 +484,7 @@
     }).join("") : '<p class="vacio">Sin ventas en este periodo.</p>') + "</div>";
 
     var cats = Object.keys(porCat).sort(function (a, b) { return porCat[b] - porCat[a]; });
-    h += '<div class="caja"><div class="fila entre"><h3>Gastos</h3><button class="enlace" id="irgastos">+ Registrar gasto</button></div>' + (cats.length
+    h += '<div class="caja"><div class="fila entre"><h3>Gastos</h3><button class="enlace" id="irgastos">Ver inversión y gastos</button></div>' + (cats.length
       ? "<table><tbody>" + cats.map(function (c) { return "<tr><td>" + esc(CAT[c] || c) + "</td><td class=num>" + pesos(porCat[c]) + "</td></tr>"; }).join("") +
         "</tbody><tfoot><tr><td>Total</td><td class=num>" + pesos(totGastos) + "</td></tr></tfoot></table>" +
         '<h3 style="margin-top:16px">Quién ha puesto</h3><table><tbody>' + Object.keys(porPago).map(function (q) { return "<tr><td>" + esc(q) + "</td><td class=num>" + pesos(porPago[q]) + "</td></tr>"; }).join("") + "</tbody></table>"
@@ -573,7 +573,19 @@
     if (!gform) gform = { monto: "", concepto: "", categoria: "envio", pago: "caja:" + D.yo, fecha: D.hoy, nota: "" };
     var g = gform;
     var personas = ["caja", D.dueno].concat(D.equipo.map(function (e) { return e.email; }));
-    var h = "<h2>Gastos</h2>" +
+    // Resumen: mercancía (inversión en surtido) + gastos, y de dónde salió el dinero.
+    var entr = grupos(D.movimientos).filter(function (x) { return x.tipo === "entrada"; });
+    var totMerc = 0, bolMerc = 0, totGas = 0, porOrigen = {};
+    entr.forEach(function (x) { var n = 0; x.items.forEach(function (m) { n += m.cantidad; }); var v = n * (Number(x.precio) || 0); x._n = n; x._v = v; totMerc += v; bolMerc += n; var k = nombrePago(x.pago, x.quien); porOrigen[k] = (porOrigen[k] || 0) + v; });
+    (D.gastos || []).forEach(function (x) { totGas += x.monto; var k = nombrePago(x.pago, x.quien); porOrigen[k] = (porOrigen[k] || 0) + x.monto; });
+    var h = "<h2>Inversión y gastos</h2>" +
+      '<div class="caja" style="margin-bottom:14px"><div class="kpis" style="margin:0">' +
+      '<div class="kpi"><span>Mercancía</span><strong>' + pesos(totMerc) + "</strong><small>" + bolMerc + " bolsas que han llegado</small></div>" +
+      '<div class="kpi"><span>Gastos</span><strong>' + pesos(totGas) + "</strong><small>envíos, etiquetas, publicidad…</small></div></div>" +
+      '<h3 style="margin:12px 0 6px">¿De dónde salió el dinero?</h3><table><tbody>' + Object.keys(porOrigen).sort(function (a, b) { return porOrigen[b] - porOrigen[a]; }).map(function (k) { return "<tr><td>" + esc(k) + "</td><td class=num><b>" + pesos(porOrigen[k]) + "</b></td></tr>"; }).join("") +
+      '<tr><td><b>Total invertido</b></td><td class=num><b>' + pesos(totMerc + totGas) + "</b></td></tr></tbody></table>" +
+      '<div style="font-size:12px;opacity:.75;margin-top:6px">La mercancía se registra en Inventario → "Llegó mercancía". Aquí abajo registras los gastos.</div></div>' +
+      "<h3 style=\"margin:0 0 8px\">Registrar un gasto</h3>" +
       '<form class="caja" id="fg" novalidate>' +
       '<label>Monto<input id="gmonto" inputmode="decimal" placeholder="$0" value="' + esc(g.monto) + '" style="font-size:24px;font-weight:700"></label>' +
       '<h3 style="margin:14px 0 8px">Categoría</h3><div class="chips">' + Object.keys(CAT).map(function (c) {
@@ -586,13 +598,23 @@
       '<p class="error" id="gerr" role="alert" style="margin-top:10px"></p>' +
       '<button class="btn" style="width:100%;margin-top:6px" id="gguardar">Guardar gasto</button></form>';
     var lista = (D.gastos || []).slice(0, 100);
-    h += '<div class="fila entre" style="margin:18px 0 10px"><h3 style="margin:0">Últimos gastos</h3><a class="btn chico claro" href="/api/gastos.csv">Descargar Excel</a></div>';
-    h += lista.length ? lista.map(function (x) {
+    h += '<div class="fila entre" style="margin:18px 0 10px"><h3 style="margin:0">Movimientos de dinero</h3><a class="btn chico claro" href="/api/gastos.csv">Descargar Excel</a></div>';
+    var mezclaG = lista.map(function (x) { return { f: x.fecha, g: x }; }).concat(entr.map(function (x) { return { f: x.fecha, e: x }; }));
+    mezclaG.sort(function (a, b) { return String(b.f).localeCompare(String(a.f)); });
+    h += mezclaG.length ? mezclaG.map(function (it) {
+      if (it.e) {
+        var x0 = it.e;
+        return '<div class="mov"><div class="cab"><span><span class="pill p-entrada">Mercancía</span> ' + esc(fechaBonita(x0.fecha)) + "</span><span>" + esc(nombrePago(x0.pago, x0.quien)) + "</span></div>" +
+          '<div style="font-weight:600;margin-top:6px">' + x0._n + " bolsas × " + pesos(x0.precio) + "</div>" +
+          (x0.nota ? '<div style="font-size:13px;color:var(--suave);margin-top:4px">' + esc(x0.nota) + "</div>" : "") +
+          '<div class="pie" style="margin-top:8px"><strong>' + pesos(x0._v) + '</strong><small style="opacity:.7">Se corrige en Historial → Entradas</small></div></div>';
+      }
+      var x = it.g;
       return '<div class="mov"><div class="cab"><span><span class="pill p-gasto">' + esc(CAT[x.categoria] || x.categoria) + "</span> " + esc(fechaBonita(x.fecha)) + "</span><span>" + esc(nombrePago(x.pago, x.quien)) + "</span></div>" +
         (x.concepto ? '<div style="font-weight:600;margin-top:6px">' + esc(x.concepto) + "</div>" : "") +
         (x.nota ? '<div style="font-size:13px;color:var(--suave);margin-top:4px">' + esc(x.nota) + "</div>" : "") +
         '<div class="pie" style="margin-top:8px"><strong>' + pesos(x.monto) + '</strong><button class="btn chico peligro" data-borrarg="' + x.id + '">Borrar</button></div></div>';
-    }).join("") : '<p class="vacio">Todavía no hay gastos. Registra el primero: etiquetas, envío, gasolina…</p>';
+    }).join("") : '<p class="vacio">Todavía no hay movimientos. Registra el primero: etiquetas, envío, gasolina…</p>';
     v.innerHTML = h;
     function leer() {
       g.monto = document.getElementById("gmonto").value; g.concepto = document.getElementById("gconcepto").value;
