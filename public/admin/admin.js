@@ -58,6 +58,25 @@
     return p ? p.nombre_base + " " + p.sabor : id;
   }
   // <select> de quién cobró (quién se queda con el dinero). Por defecto, quien está usando el panel.
+  // Inversión por recuperar: mercancía que alguien pagó de su bolsa + gastos de su bolsa − lo que ya se le regresó.
+  // La mercancía pagada con la caja sale de la caja (y de quien la registró en "¿Quién tiene el dinero?").
+  function inversiones() {
+    var per = {}, cajaMerc = 0, cajaRee = 0, salidaPor = {};
+    var p = function (k) { return per[k] || (per[k] = { merc: 0, gastos: 0, regresado: 0, total: 0 }); };
+    D.movimientos.forEach(function (m) {
+      if (m.tipo !== "entrada") return;
+      var v = m.cantidad * (Number(m.precio) || 0);
+      if (!m.pago || m.pago === "caja") { cajaMerc += v; salidaPor[m.quien] = (salidaPor[m.quien] || 0) + v; } else p(m.pago).merc += v;
+    });
+    (D.gastos || []).forEach(function (g) { if (g.pago !== "caja") p(g.pago).gastos += g.monto; });
+    (D.reembolsos || []).forEach(function (r) { p(r.a).regresado += Number(r.monto) || 0; cajaRee += Number(r.monto) || 0; salidaPor[r.de] = (salidaPor[r.de] || 0) + (Number(r.monto) || 0); });
+    Object.keys(per).forEach(function (k) { var x = per[k]; x.total = Math.round((x.merc + x.gastos - x.regresado) * 100) / 100; });
+    return { per: per, cajaMerc: cajaMerc, cajaRee: cajaRee, salidaPor: salidaPor };
+  }
+  function selPago(id, actual) {
+    var ps = ["caja", D.dueno].concat((D.equipo || []).map(function (e) { return e.email; }));
+    return '<select id="' + id + '">' + ps.map(function (p) { return '<option value="' + esc(p) + '"' + (p === (actual || "caja") ? " selected" : "") + ">" + esc(p === "caja" ? "La caja (dinero de Crunchitos)" : nombrePersona(p) + " (de su bolsa)") + "</option>"; }).join("") + "</select>";
+  }
   function selCobro(id, extra) {
     var ps = [D.dueno].concat((D.equipo || []).map(function (e) { return e.email; }));
     return '<select id="' + id + '"' + (extra || "") + ">" + ps.map(function (p) { return '<option value="' + esc(p) + '"' + (p === D.yo ? " selected" : "") + ">" + esc(nombrePersona(p)) + "</option>"; }).join("") + "</select>";
@@ -229,7 +248,7 @@
   function grupos(movs) {
     var g = {}, orden = [];
     movs.forEach(function (m) {
-      if (!g[m.grupo]) { g[m.grupo] = { grupo: m.grupo, tipo: m.tipo, consigna: m.consigna, fecha: m.fecha, quien: m.quien, cliente: m.cliente, nota: m.nota, precio: m.precio, creado: m.creado, items: [], anticipo: 0 }; orden.push(m.grupo); }
+      if (!g[m.grupo]) { g[m.grupo] = { grupo: m.grupo, tipo: m.tipo, consigna: m.consigna, fecha: m.fecha, quien: m.quien, cliente: m.cliente, nota: m.nota, precio: m.precio, creado: m.creado, pago: m.pago, items: [], anticipo: 0 }; orden.push(m.grupo); }
       g[m.grupo].items.push(m); g[m.grupo].anticipo += Number(m.anticipo) || 0;
     });
     return orden.map(function (k) { return g[k]; });
@@ -241,7 +260,7 @@
       if (d._status === 401) { D = null; pintarLogin(); return; }
       if (!d.ok) { app.innerHTML = '<p class="cargando">' + esc(d.error || "No se pudo cargar.") + ' <button class="enlace" id="re">Reintentar</button></p>'; document.getElementById("re").onclick = cargar; return; }
       D = d; D.hoy = hoyLocal() > d.hoy ? hoyLocal() : d.hoy;
-      D.movTodos = d.movimientos; D.gasTodos = d.gastos || []; D.ptsTodos = d.puntos || []; D.aboTodos = d.abonos || []; D.entTodos = d.entregas || [];
+      D.movTodos = d.movimientos; D.gasTodos = d.gastos || []; D.ptsTodos = d.puntos || []; D.aboTodos = d.abonos || []; D.entTodos = d.entregas || []; D.reeTodos = d.reembolsos || [];
       D.ciudades = d.ciudades || [];
       if (!ciudad || (ciudad !== "todas" && !D.ciudades.some(function (c) { return c.id === ciudad; }))) ciudad = d.miCiudad || (D.ciudades[0] || {}).id || "chihuahua";
       filtrarCiudad();
@@ -251,7 +270,7 @@
 
   function filtrarCiudad() {
     var es = function (x) { return ciudad === "todas" || (x.ciudad || "chihuahua") === ciudad; };
-    D.movimientos = D.movTodos.filter(es); D.gastos = D.gasTodos.filter(es); D.puntos = D.ptsTodos.filter(es); D.abonos = (D.aboTodos || []).filter(es); D.entregas = (D.entTodos || []).filter(es);
+    D.movimientos = D.movTodos.filter(es); D.gastos = D.gasTodos.filter(es); D.puntos = D.ptsTodos.filter(es); D.abonos = (D.aboTodos || []).filter(es); D.entregas = (D.entTodos || []).filter(es); D.reembolsos = (D.reeTodos || []).filter(es);
   }
   function variasCiudades() { return D && D.ciudades && D.ciudades.length > 1; }
   function nombreCiudad(id) { if (id === "todas") return "Todas las ciudades"; var c = (D.ciudades || []).find(function (x) { return x.id === id; }); return c ? c.nombre : id; }
@@ -363,7 +382,10 @@
     D.movimientos.forEach(function (m) { if (m.tipo === "venta" && !m.consigna) cobrado += m.cantidad * m.precio; if (m.tipo === "apartado") antic += Number(m.anticipo) || 0; });
     (D.abonos || []).forEach(function (a) { cobrado += Number(a.monto) || 0; }); // lo que pagan las tiendas a consigna (o sus clientes directo)
     cobrado += antic; // anticipos de apartados ya están en caja; al entregar, la venta los incluye
-    (D.gastos || []).forEach(function (g) { if (g.pago === "caja") deCaja += g.monto; else debe[g.pago] = (debe[g.pago] || 0) + g.monto; });
+    (D.gastos || []).forEach(function (g) { if (g.pago === "caja") deCaja += g.monto; });
+    var INV = inversiones();
+    deCaja += INV.cajaMerc + INV.cajaRee;
+    Object.keys(INV.per).forEach(function (k) { if (Math.abs(INV.per[k].total) >= 1) debe[k] = INV.per[k].total; });
     var pc = 0, pcB = 0, pcT = consignas(), cuI = cuentas(); pcT.forEach(function (c) { pcB += c.bolsas; });
     Object.keys(cuI).forEach(function (k) { pc += cuI[k].porCobrar; });
     var apB = 0, apV = 0; D.movimientos.forEach(function (m) { if (m.tipo === "apartado") { apB += m.cantidad; apV += m.cantidad * m.precio; } });
@@ -375,11 +397,12 @@
     (D.abonos || []).forEach(function (a) { sumT(a.cobro || a.quien, Number(a.monto) || 0); });
     (D.gastos || []).forEach(function (g) { if (g.pago === "caja") sumT(g.quien, -g.monto); });
     (D.entregas || []).forEach(function (e) { sumT(e.de, -(Number(e.monto) || 0)); sumT(e.a, Number(e.monto) || 0); });
+    Object.keys(INV.salidaPor).forEach(function (k) { sumT(k, -INV.salidaPor[k]); });
     var tieneK = [D.dueno].concat((D.equipo || []).map(function (e) { return e.email; }));
     Object.keys(tiene).forEach(function (k) { if (tieneK.indexOf(k) < 0 && Math.abs(tiene[k]) >= 1) tieneK.push(k); });
     tieneK.sort(function (a, b) { return (tiene[b] || 0) - (tiene[a] || 0); });
     var cajaH = '<div class="kpis" style="margin-bottom:16px">' +
-      '<div class="kpi verde"><span>En caja (en teoría)</span><strong>' + pesos(cobrado - deCaja) + "</strong><small>cobrado " + pesos(cobrado) + (antic ? " (incluye " + pesos(antic) + " de anticipos)" : "") + " − gastos de caja " + pesos(deCaja) + "</small></div>" +
+      '<div class="kpi verde"><span>En caja (en teoría)</span><strong>' + pesos(cobrado - deCaja) + "</strong><small>cobrado " + pesos(cobrado) + (antic ? " (incluye " + pesos(antic) + " de anticipos)" : "") + " − gastos de caja " + pesos(deCaja - INV.cajaMerc - INV.cajaRee) + (INV.cajaMerc ? " − mercancía pagada con la caja " + pesos(INV.cajaMerc) : "") + (INV.cajaRee ? " − regresado a inversionistas " + pesos(INV.cajaRee) : "") + "</small></div>" +
       '<div class="kpi"><span>Por cobrar</span><strong>' + pesos(pc + apV) + "</strong><small>" + (pcB ? num(pcB) + " bolsas a consigna en " + pcT.length + (pcT.length === 1 ? " tienda" : " tiendas") : "nada a consigna") + (apB ? " · " + num(apB) + " apartadas" : "") + "</small></div>" +
       (tieneK.length > 1 ? '<div class="kpi" style="grid-column:1/-1"><span>¿Quién tiene el dinero? (en teoría)</span><small style="font-size:15px">' + tieneK.map(function (k) { return esc(nombrePersona(k)) + ": <b>" + pesos(tiene[k] || 0) + "</b>"; }).join(" · ") + "</small>" +
         ((D.equipo || []).length ? '<div style="margin-top:10px"><button class="btn chico claro" id="entbtn">💸 Entregué dinero a…</button></div>' +
@@ -393,7 +416,23 @@
           return esc(fechaBonita(e.fecha)) + ": " + esc(nombrePersona(e.de)) + " → " + esc(nombrePersona(e.a)) + " <b>" + pesos(e.monto) + "</b>" + (e.nota ? " (" + esc(e.nota) + ")" : "") +
             ' <button class="enlace" data-borraent="' + e.id + '">Borrar</button>';
         }).join("<br>") + "</div>" : "") + "</div>" : "") +
-      (deudas.length ? '<div class="kpi" style="grid-column:1/-1"><span>Se le debe por gastos que pagó de su bolsa</span><small style="font-size:15px">' + deudas.map(function (k) { return esc(nombrePersona(k)) + ": <b>" + pesos(debe[k]) + "</b>"; }).join(" · ") + "</small></div>" : "") +
+      (deudas.length || (D.reembolsos || []).length ? '<div class="kpi" style="grid-column:1/-1"><span>💼 Inversión por recuperar (lo que puso cada quien de su bolsa)</span>' +
+        '<div style="font-size:15px;line-height:1.6;margin-top:4px">' + deudas.map(function (k) {
+          var x = INV.per[k];
+          return esc(nombrePersona(k)) + ": <b>" + pesos(debe[k]) + "</b> <small style=\"font-size:12px;opacity:.75\">(" + [x.merc ? "mercancía " + pesos(x.merc) : "", x.gastos ? "gastos " + pesos(x.gastos) : "", x.regresado ? "ya se le regresó " + pesos(x.regresado) : ""].filter(Boolean).join(" · ") + ")</small>";
+        }).join("<br>") + "</div>" +
+        '<div style="margin-top:10px"><button class="btn chico claro" id="reebtn">💸 Le regresé dinero a…</button></div>' +
+        '<div id="reebox" hidden style="margin-top:10px"><div class="fila" style="gap:6px;align-items:flex-end;flex-wrap:wrap">' +
+        '<label style="flex:1;margin:0;min-width:120px">¿A quién?' + selCobro("reea") + '</label>' +
+        '<label style="flex:1;margin:0;min-width:120px">¿Quién le dio el dinero?' + selCobro("reede") + '</label>' +
+        '<label style="flex:1;margin:0;min-width:100px">¿Cuánto?<input id="reemonto" inputmode="decimal" placeholder="$0"></label>' +
+        '<label style="flex:2;margin:0;min-width:140px">Nota<input id="reenota" placeholder="Ej. primer pago de su inversión"></label></div>' +
+        '<div style="font-size:12px;opacity:.75;margin-top:6px">Sale de la caja y del dinero de quien se lo dio; baja lo que se le debe.</div>' +
+        '<button class="btn chico verde" id="reeok" style="margin-top:8px">Guardar</button></div>' +
+        ((D.reembolsos || []).length ? '<div style="margin-top:10px;font-size:13px;line-height:1.7">' + D.reembolsos.slice(0, 5).map(function (r) {
+          return esc(fechaBonita(r.fecha)) + ": " + esc(nombrePersona(r.de)) + " le regresó a " + esc(nombrePersona(r.a)) + " <b>" + pesos(r.monto) + "</b>" + (r.nota ? " (" + esc(r.nota) + ")" : "") +
+            ' <button class="enlace" data-borraree="' + r.id + '">Borrar</button>';
+        }).join("<br>") + "</div>" : "") + "</div>" : "") +
       "</div>";
     h = h.replace('<div class="chips" role="group" aria-label="Periodo"', cajaH + '<div class="chips" role="group" aria-label="Periodo"');
     h += '<div class="kpis">' +
@@ -487,6 +526,23 @@
     };
     v.querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { periodo = b.getAttribute("data-p"); pintar(); }; });
     document.getElementById("irgastos").onclick = function () { ir("gastos"); };
+    var rb = document.getElementById("reebtn");
+    if (rb) {
+      rb.onclick = function () { var x = document.getElementById("reebox"); x.hidden = !x.hidden; if (!x.hidden) document.getElementById("reemonto").focus(); };
+      var ra = document.getElementById("reea"); if (deudas.length) ra.value = deudas.sort(function (a, b) { return debe[b] - debe[a]; })[0];
+      document.getElementById("reeok").onclick = function () {
+        var bt = this, monto = parseFloat(String(document.getElementById("reemonto").value).replace(/[$,\s]/g, "")) || 0;
+        if (!(monto > 0)) { aviso("Pon cuánto se le regresó", true); return; }
+        bt.disabled = true;
+        api("POST", "/reembolsos", { a: ra.value, de: document.getElementById("reede").value, monto: monto, nota: document.getElementById("reenota").value, fecha: D.hoy }).then(function (r) { bt.disabled = false; if (!r.ok) { aviso(r.error || "No se pudo.", true); return; } aviso("Guardado: se le regresaron " + pesos(monto)); cargar(); });
+      };
+    }
+    v.querySelectorAll("[data-borraree]").forEach(function (b) {
+      b.onclick = function () {
+        if (b.getAttribute("data-ok") !== "1") { b.setAttribute("data-ok", "1"); b.textContent = "¿Seguro? toca otra vez"; return; }
+        api("DELETE", "/reembolsos/" + b.getAttribute("data-borraree")).then(function (r) { if (!r.ok) { aviso(r.error || "No se pudo.", true); return; } aviso("Borrado"); cargar(); });
+      };
+    });
   }
 
   // ——— gastos
@@ -596,7 +652,9 @@
         '<datalist id="lclientes">' + Object.keys(nombres).map(function (n) { return '<option value="' + esc(n) + '">'; }).join("") + "</datalist>";
     } else if (esEntrada) {
       h += '<div class="rejilla2"><label>Costo por bolsa<input id="fprecio" inputmode="decimal" value="' + (f.precio || "") + '"></label>' +
-        '<label>Fecha<input type="date" id="ffecha" value="' + esc(f.fecha) + '" max="' + esc(D.hoy) + '"></label></div>';
+        '<label>Fecha<input type="date" id="ffecha" value="' + esc(f.fecha) + '" max="' + esc(D.hoy) + '"></label></div>' +
+        '<label style="margin-top:10px">¿Quién pagó esta mercancía?' + selPago("fpago", f.pago) + '</label>' +
+        '<div style="font-size:12px;opacity:.75;margin-top:4px">Si la pagó alguien de su bolsa, queda como su inversión por recuperar. Si fue con la caja, sale de la caja.</div>';
     } else {
       h += '<label>Fecha<input type="date" id="ffecha" value="' + esc(f.fecha) + '" max="' + esc(D.hoy) + '"></label>';
     }
@@ -665,6 +723,7 @@
     if (g("ftel") !== null) form.telefono = g("ftel");
     if (g("ffecha") !== null) form.fecha = g("ffecha") || D.hoy;
     if (g("fnota") !== null) form.nota = g("fnota");
+    if (g("fpago") !== null) form.pago = g("fpago");
     if (g("fanticipo") !== null) form.anticipo = parseFloat(String(g("fanticipo")).replace(/[$,\s]/g, "")) || 0;
   }
   function totalBolsas() {
@@ -696,7 +755,7 @@
       falla("Falta el precio por bolsa.", "Falta el precio ⬇"); return;
     }
     form.enviando = true; resumenBoton(); err.textContent = "";
-    api("POST", "/movimientos", { tipo: form.tipo, items: items, precio: form.precio, cliente: form.cliente, nota: form.nota, fecha: form.fecha, telefono: form.telefono || "", anticipo: form.tipo === "apartado" ? form.anticipo || 0 : 0, forzar: forzar }).then(function (r) {
+    api("POST", "/movimientos", { tipo: form.tipo, items: items, precio: form.precio, cliente: form.cliente, nota: form.nota, fecha: form.fecha, telefono: form.telefono || "", anticipo: form.tipo === "apartado" ? form.anticipo || 0 : 0, pago: form.tipo === "entrada" ? form.pago || "caja" : "", forzar: forzar }).then(function (r) {
       form.enviando = false; resumenBoton();
       if (r._status === 401) { pintarLogin(); return; }
       if (r.sinStock) {
@@ -1006,7 +1065,7 @@
       ["Lo que más se vende", r.sabores.map(function (x) { return [x[0], "", x[1] + (x[1] === 1 ? " bolsa" : " bolsas"), x[2]]; })],
       ["Gastos", r.gastosCat.map(function (x) { return [x[0], "", pesos(x[1])]; })],
       ["Quién vendió", r.quien.map(function (x) { return [x[0], x[1] + (x[1] === 1 ? " bolsa" : " bolsas"), pesos(x[2])]; })]];
-    if (r.debe.length) secciones.push(["Se le debe (gastos de su bolsa)", r.debe.map(function (x) { return [x[0], "", pesos(x[1])]; })]);
+    if (r.debe.length) secciones.push(["Inversión por recuperar", r.debe.map(function (x) { return [x[0], "", pesos(x[1])]; })]);
     secciones = secciones.filter(function (s) { return s[1].length; });
     var H = 300 + 2 * 150 + 3 * 150 + 40;
     secciones.forEach(function (s) { H += 80 + s[1].length * lin + 20; });
@@ -1219,6 +1278,7 @@
     (D.abonos || []).forEach(function (a) { sumT(a.cobro || a.quien, Number(a.monto) || 0); });
     (D.gastos || []).forEach(function (g) { if (g.pago === "caja") sumT(g.quien, -g.monto); });
     (D.entregas || []).forEach(function (e) { sumT(e.de, -(Number(e.monto) || 0)); sumT(e.a, Number(e.monto) || 0); });
+    var IV = inversiones(); Object.keys(IV.salidaPor).forEach(function (k) { sumT(k, -IV.salidaPor[k]); });
     var ks = [D.dueno].concat((D.equipo || []).map(function (e) { return e.email; }));
     Object.keys(tiene).forEach(function (k) { if (ks.indexOf(k) < 0 && Math.abs(tiene[k]) >= 1) ks.push(k); });
     return ks.map(function (k) { return [nombrePersona(k), tiene[k] || 0]; }).sort(function (a, b) { return b[1] - a[1]; });
@@ -1542,8 +1602,9 @@
         (g.cliente ? '<div style="font-weight:600;margin-top:6px">' + esc(g.cliente) + "</div>" : "") +
         "<ul>" + g.items.map(function (m) { return "<li>" + m.cantidad + " × " + esc(nombreProd(m.producto_id)) + "</li>"; }).join("") + "</ul>" +
         (g.nota ? '<div style="font-size:13px;color:var(--suave);margin-bottom:8px">' + esc(g.nota) + "</div>" : "") +
-        '<div class="pie"><span><strong>' + n + (n === 1 ? " bolsa" : " bolsas") + "</strong>" + (g.tipo === "venta" || g.tipo === "consigna" || g.tipo === "apartado" ? " · " + pesos(g.precio) + " c/u · <strong>" + pesos(n * g.precio) + "</strong>" : g.tipo === "entrada" && g.precio ? " · costo " + pesos(g.precio) : "") + "</span>" +
+        '<div class="pie"><span><strong>' + n + (n === 1 ? " bolsa" : " bolsas") + "</strong>" + (g.tipo === "venta" || g.tipo === "consigna" || g.tipo === "apartado" ? " · " + pesos(g.precio) + " c/u · <strong>" + pesos(n * g.precio) + "</strong>" : g.tipo === "entrada" ? (g.precio ? " · costo " + pesos(g.precio) + " · <strong>" + pesos(n * g.precio) + "</strong>" : "") + "<br><small>Pagó: <b>" + esc(nombrePersona(g.pago || "caja")) + "</b></small>" : "") + "</span>" +
         '<span class="fila" style="gap:6px">' + (g.tipo === "venta" || g.tipo === "entrada" || g.tipo === "consigna" || g.tipo === "apartado" ? '<button class="btn chico claro" data-precio-g="' + esc(g.grupo) + '" data-actual="' + g.precio + '" data-t="' + g.tipo + '">' + (g.tipo === "entrada" ? "Cambiar costo" : "Cambiar precio") + "</button>" : "") +
+        (g.tipo === "entrada" ? '<button class="btn chico claro" data-quienpago="' + esc(g.grupo) + '" data-actual="' + esc(g.pago || "caja") + '">¿Quién pagó?</button>' : "") +
         (g.tipo === "consigna" ? '<button class="btn chico claro" data-recibo="' + esc(g.grupo) + '">Recibo</button>' : "") +
         '<button class="btn chico peligro" data-borrar="' + esc(g.grupo) + '">Borrar</button></span></div>' +
         (g.tipo === "apartado" && g.anticipo ? '<div class="cobro ok">💵 Ya dio <b>' + pesos(g.anticipo) + "</b> de anticipo · resta " + pesos(Math.max(0, n * g.precio - g.anticipo)) + "</div>" : "") +
@@ -1566,6 +1627,17 @@
       };
     }
     var rt = document.getElementById("restiendas"); if (rt) rt.onclick = function () { imagenTiendas(rt); };
+    v.querySelectorAll("[data-quienpago]").forEach(function (b) {
+      b.onclick = function () {
+        var gr = b.getAttribute("data-quienpago"), box = document.createElement("div");
+        box.style.marginTop = "8px";
+        box.innerHTML = selPago("qp-" + gr.slice(-6), b.getAttribute("data-actual")) + '<button class="btn chico verde" style="margin-top:6px">Guardar</button>';
+        b.closest(".mov").appendChild(box); b.disabled = true;
+        box.querySelector("button").onclick = function () {
+          api("POST", "/movimientos/" + encodeURIComponent(gr) + "/pago", { pago: box.querySelector("select").value }).then(function (r) { if (!r.ok) { aviso(r.error || "No se pudo.", true); return; } aviso("Listo"); cargar(); });
+        };
+      };
+    });
     v.querySelectorAll("[data-recibo]").forEach(function (b) { b.onclick = function () { rgrupo = b.getAttribute("data-recibo"); ir("remision"); }; });
     v.querySelectorAll("[data-cobrar]").forEach(function (b) { b.onclick = function () { lform = null; ltienda = b.getAttribute("data-cobrar"); ir("liquidar"); }; });
     v.querySelectorAll("[data-abono]").forEach(function (b) { b.onclick = function () { var x = v.querySelector('[data-abobox="' + b.getAttribute("data-abono") + '"]'); x.hidden = !x.hidden; if (!x.hidden) x.querySelector("input").focus(); }; });

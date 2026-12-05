@@ -3,6 +3,7 @@
 // Base de datos: Cloudflare D1 (binding DB). Correos: Resend.
 
 const DUENO = "srab17.6@gmail.com"; // Sebas: siempre entra y es el único que maneja el equipo.
+const VICTOR = "victor.hernandez.lider@gmail.com"; // pagó la mercancía hasta el 5 dic 2026
 const COOKIE = "crunchitos_sesion";
 const DIAS_SESION = 30;
 const MINUTOS_CODIGO = 10;
@@ -249,6 +250,19 @@ async function db(env) {
     try { await env.DB.prepare("ALTER TABLE abonos ADD COLUMN cobro TEXT NOT NULL DEFAULT ''").run(); } catch (e) { /* ya existe */ }
     await env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_abono_cobro', '1')").run();
   }
+  // Quién pagó la mercancía (solo entradas): 'caja' o el correo de quien la pagó de su bolsa (inversión que se le debe).
+  // Todo lo que llegó antes del 5 dic 2026 lo pagó Víctor (decisión de Sebas).
+  if (!(await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'mig_entrada_pago'").first())) {
+    try { await env.DB.prepare("ALTER TABLE movimientos ADD COLUMN pago TEXT NOT NULL DEFAULT ''").run(); } catch (e) { /* ya existe */ }
+    await env.DB.batch([
+      env.DB.prepare("UPDATE movimientos SET pago = ? WHERE tipo = 'entrada'").bind(VICTOR),
+      env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_entrada_pago', '1')"),
+    ]);
+  }
+  // Dinero que se le regresa a quien invirtió (baja lo que se le debe y sale de quien tenía el dinero).
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS reembolsos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, a TEXT NOT NULL, de TEXT NOT NULL, monto REAL NOT NULL, fecha TEXT NOT NULL,
+    nota TEXT NOT NULL DEFAULT '', quien TEXT NOT NULL DEFAULT '', ciudad TEXT NOT NULL DEFAULT 'chihuahua', creado INTEGER NOT NULL)`).run();
   // Entregas de dinero entre el equipo (Pao cobra y le entrega a Sebas). No cambian la caja, solo "¿Quién tiene el dinero?".
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS entregas (
     id INTEGER PRIMARY KEY AUTOINCREMENT, de TEXT NOT NULL, a TEXT NOT NULL, monto REAL NOT NULL, fecha TEXT NOT NULL,
@@ -391,6 +405,7 @@ async function datos(D, yo) {
   const rem = await D.prepare("SELECT * FROM remisiones").all();
   const abo = await D.prepare("SELECT * FROM abonos ORDER BY fecha DESC, creado DESC").all();
   const ent = await D.prepare("SELECT * FROM entregas ORDER BY fecha DESC, creado DESC").all();
+  const ree = await D.prepare("SELECT * FROM reembolsos ORDER BY fecha DESC, creado DESC").all();
   const pts = await D.prepare("SELECT id, nombre, direccion, mapa, creado, ciudad, length(foto) AS tieneFoto FROM puntos ORDER BY creado").all();
   const eqC = await D.prepare("SELECT email, ciudad FROM equipo").all();
   return {
@@ -409,6 +424,7 @@ async function datos(D, yo) {
     remisiones: rem.results,
     abonos: abo.results,
     entregas: ent.results,
+    reembolsos: ree.results,
     puntos: pts.results,
     equipoCiudad: Object.fromEntries(eqC.results.map((e) => [e.email, e.ciudad])),
   };
@@ -463,9 +479,10 @@ async function guardarMovimiento(D, yo, body) {
   const nota = texto(body.nota, 300);
   let anticipo = tipo === "apartado" ? Math.round((Number(body.anticipo) || 0) * 100) / 100 : 0;
   if (!Number.isFinite(anticipo) || anticipo < 0 || anticipo > 1000000) return error("Revisa el anticipo.");
+  const pagoEnt = tipo === "entrada" ? (String(body.pago || "caja") === "caja" ? "caja" : await cobroDe(D, { cobro: body.pago }, yo)) : "";
   const st = items.map((i, k) =>
-    D.prepare(`INSERT INTO movimientos (grupo, tipo, producto_id, cantidad, precio, cliente, nota, quien, fecha, creado, ciudad, anticipo)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).bind(grupo, tipo, i.id, i.n, precio, cliente, nota, yo, fecha, ahora, ciudad, k === 0 ? anticipo : 0));
+    D.prepare(`INSERT INTO movimientos (grupo, tipo, producto_id, cantidad, precio, cliente, nota, quien, fecha, creado, ciudad, anticipo, pago)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(grupo, tipo, i.id, i.n, precio, cliente, nota, yo, fecha, ahora, ciudad, k === 0 ? anticipo : 0, pagoEnt));
   if (tipo === "consigna") {
     let tel = String(body.telefono ?? "").replace(/\D/g, "");
     if (tel.length === 10) tel = "52" + tel;
@@ -704,6 +721,26 @@ async function api(req, env, url) {
     const fecha = esFecha(body.fecha) ? body.fecha : hoyChihuahua();
     await D.prepare("INSERT INTO entregas (de, a, monto, fecha, nota, quien, ciudad, creado) VALUES (?,?,?,?,?,?,?,?)")
       .bind(de, a, monto, fecha, texto(body.nota, 200), yo, await ciudadDe(D, body, yo), Date.now()).run();
+    return json({ ok: true });
+  }
+  if (ruta === "/reembolsos" && metodo === "POST") {
+    const monto = Math.round((Number(body.monto) || 0) * 100) / 100;
+    if (!Number.isFinite(monto) || monto <= 0 || monto > 1000000) return error("Pon cuánto se le regresó.");
+    const a = await cobroDe(D, { cobro: body.a }, yo), de = await cobroDe(D, { cobro: body.de }, yo);
+    const fecha = esFecha(body.fecha) ? body.fecha : hoyChihuahua();
+    await D.prepare("INSERT INTO reembolsos (a, de, monto, fecha, nota, quien, ciudad, creado) VALUES (?,?,?,?,?,?,?,?)")
+      .bind(a, de, monto, fecha, texto(body.nota, 200), yo, await ciudadDe(D, body, yo), Date.now()).run();
+    return json({ ok: true });
+  }
+  const mRee = /^\/reembolsos\/(\d+)$/.exec(ruta);
+  if (mRee && metodo === "DELETE") {
+    await D.prepare("DELETE FROM reembolsos WHERE id = ?").bind(Number(mRee[1])).run();
+    return json({ ok: true });
+  }
+  const mPagoE = /^\/movimientos\/([^/]+)\/pago$/.exec(ruta);
+  if (mPagoE && metodo === "POST") {
+    const pago = String(body.pago || "caja") === "caja" ? "caja" : await cobroDe(D, { cobro: body.pago }, yo);
+    await D.prepare("UPDATE movimientos SET pago = ? WHERE grupo = ? AND tipo = 'entrada'").bind(pago, decodeURIComponent(mPagoE[1])).run();
     return json({ ok: true });
   }
   const mEntD = /^\/entregas\/(\d+)$/.exec(ruta);
