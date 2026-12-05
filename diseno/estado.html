@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Estado para WhatsApp</title>
-<!-- Estados 1080x1920 (sin precio: cada distribuidor pone el suyo) para distribuidores: ?tipo=ya | antojo | sabores. Captura a escala 1. -->
+<!-- Estados 1080x1920 (sin precio: cada distribuidor pone el suyo) para distribuidores: ?tipo=ya | antojo | sabores | llegaron (&tel=1 con el WhatsApp de Sebas). Captura a escala 1. -->
 <style>
 @font-face{font-family:"Bubblegum Sans";src:url(../public/fonts/BubblegumSans.woff) format("woff")}
 @font-face{font-family:"Gochi Hand";src:url(../public/fonts/GochiHand.woff) format("woff")}
@@ -37,6 +37,16 @@ var PIE = '<div class="pie"><span>¡Pídemelos aquí! 👇</span></div>';
 var html = "";
 if (t === "ya") {
   html = L + '<div class="h">¡Ya tengo Crunchitos!</div><p class="sub">Jícama, pepino, camote y plátano en 12 sabores, crujientes de verdad.</p><div class="pill"><b>12</b> sabores</div>' + CH + PIE;
+} else if (t === "llegaron") {
+  // ?tipo=llegaron&tel=1 → con el WhatsApp de Sebas; sin tel → para que lo suba quien revende.
+  var conTel = new URLSearchParams(location.search).get("tel") === "1";
+  var pieLl = conTel ? '<div class="pie"><span>📲 Pídelos por WhatsApp: <b>614 235 5166</b></span></div>' : PIE;
+  html = L.replace('margin-top:190px', '') + '<div class="h" style="margin-top:30px;font-size:122px">¡Ya llegaron!</div>' +
+    '<p class="sub" style="margin-top:18px">Recién llegaditos y crujientes 🎉<br>Jícama, pepino, camote y plátano</p>' +
+    '<img class="foto" style="margin-top:40px" src="../public/img/fotos/surtido.webp" alt="">' +
+    '<div class="pill"><b>12</b> sabores · ¡aparta los tuyos!</div>' +
+    '<img src="../public/img/crunchi/platano.webp" style="position:absolute;width:190px;left:22px;top:330px;transform:rotate(-10deg)">' +
+    '<img src="../public/img/crunchi/pepino.webp" style="position:absolute;width:190px;right:22px;top:330px;transform:rotate(10deg)">' + pieLl;
 } else if (t === "antojo") {
   html = L.replace('margin-top:190px', '') + '<div class="h" style="margin-top:36px">¿Se te antojó?</div><img class="foto" src="../public/img/fotos/surtido.webp" alt=""><div class="pill"><b>12</b> sabores · crujientes de verdad</div>' + PIE;
 } else {
