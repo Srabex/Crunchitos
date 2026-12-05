@@ -1456,9 +1456,10 @@
 
   // ——— historial
   function vHistorial(v) {
-    var tipos = [["todos", "Todo"], ["venta", "Ventas"], ["apartado", "Apartados"], ["ajuste", "Ajustes"], ["consigna", "Consigna"], ["cobros", "Cobros de consigna"], ["entrada", "Entradas"], ["tomada", "Tomadas"], ["merma", "Merma"]];
+    var tipos = [["todos", "Todo"], ["pagos", "💵 Pagos"], ["venta", "Ventas"], ["apartado", "Apartados"], ["ajuste", "Ajustes"], ["consigna", "Consigna"], ["cobros", "Cobros de consigna"], ["entrada", "Entradas"], ["tomada", "Tomadas"], ["merma", "Merma"]];
     var gs = grupos(D.movimientos).filter(function (g) {
       if (filtroHist === "todos") return true;
+      if (filtroHist === "pagos") return false;
       if (filtroHist === "consigna") return g.tipo === "consigna" || g.consigna;
       if (filtroHist === "cobros") return g.consigna && g.tipo !== "consigna";
       return g.tipo === filtroHist;
@@ -1469,6 +1470,28 @@
       '<div class="chips" style="margin-bottom:14px">' + tipos.map(function (t) {
         return '<button class="chip" data-f="' + t[0] + '" aria-pressed="' + (filtroHist === t[0]) + '">' + t[1] + "</button>";
       }).join("") + "</div>";
+    var abonosOrd = (D.abonos || []).slice().sort(function (x, y) { return String(y.fecha).localeCompare(String(x.fecha)) || (y.id - x.id); });
+    var tarjetaPago = function (a) {
+      return '<div class="mov"><div class="cab"><span><span class="pill p-venta">💵 Pago</span> ' + esc(fechaBonita(a.fecha)) + "</span><span>" + esc(nombrePersona(a.quien)) + '</span></div>' +
+        '<div style="font-weight:600;margin-top:6px">' + esc(a.tienda) + "</div>" +
+        '<div class="pie" style="margin-top:6px"><span><strong>' + pesos(a.monto) + "</strong> · cobró <b>" + esc(nombrePersona(a.cobro || a.quien)) + "</b>" + (a.nota ? ' · <span style="color:var(--suave)">' + esc(a.nota) + "</span>" : "") + "</span>" +
+        '<button class="btn chico peligro" data-borraabono="' + a.id + '">Borrar pago</button></div></div>';
+    };
+    if (filtroHist === "pagos") {
+      var totP = 0, ptP = {};
+      abonosOrd.forEach(function (a) { var k = (a.tienda || "Sin nombre").trim(); ptP[k] = (ptP[k] || 0) + Number(a.monto); totP += Number(a.monto); });
+      var tiendasP = Object.keys(cuentas()).sort();
+      h += '<div class="mov"><div style="font-size:14px;color:var(--suave)">Pagos y abonos que te han hecho las tiendas</div><div style="font-size:26px;font-weight:700;margin:2px 0 8px">' + pesos(totP) + "</div>" +
+        (Object.keys(ptP).length ? "<table><tbody>" + Object.keys(ptP).sort(function (x, y) { return ptP[y] - ptP[x]; }).map(function (k) { return "<tr><td>" + esc(k) + "</td><td class=num><b>" + pesos(ptP[k]) + "</b></td></tr>"; }).join("") + "</tbody></table>" : "") +
+        '<button class="btn chico verde" id="pagonuevo" style="margin-top:10px">+ Registrar un pago</button>' +
+        '<div id="pagobox" hidden style="margin-top:12px"><label>¿Qué tienda o persona pagó?<select id="pagotienda">' + tiendasP.map(function (t) { return "<option>" + esc(t) + "</option>"; }).join("") + "</select></label>" +
+        '<label>¿Cuánto?<input id="pagomonto" inputmode="decimal" placeholder="$"></label>' +
+        "<label>¿Quién cobró?" + selCobro("pagocobro") + "</label>" +
+        '<label>Nota (opcional)<input id="pagonota" placeholder="Ej. transferencia, efectivo"></label>' +
+        '<button class="btn verde" id="pagook">Guardar pago</button></div></div>' +
+        '<h3 style="margin:16px 0 8px">Todos los pagos</h3>' +
+        (abonosOrd.length ? abonosOrd.map(tarjetaPago).join("") : '<p class="vacio">Todavía no has registrado pagos.</p>');
+    }
     if (filtroHist === "cobros") {
       var tot = 0, pt = {};
       (D.abonos || []).forEach(function (a) { var k = (a.tienda || "Sin nombre").trim(); pt[k] = (pt[k] || 0) + Number(a.monto); tot += Number(a.monto); });
@@ -1504,7 +1527,13 @@
       }).join("") + '<h3 style="margin:16px 0 8px">Movimientos</h3>';
       cuentasTienda = cu;
     }
-    h += gs.length ? gs.slice(0, 200).map(function (g) {
+    var conPagos = filtroHist === "todos";
+    if (conPagos) {
+      var mezcla = gs.slice(0, 200).map(function (g) { return { f: String(g.fecha), g: g }; }).concat(abonosOrd.map(function (a) { return { f: String(a.fecha), a: a }; }));
+      mezcla.sort(function (x, y) { return y.f.localeCompare(x.f); });
+    }
+    if (filtroHist === "pagos") gs = [];
+    var tarjetaMov = function (g) {
       var n = 0; g.items.forEach(function (m) { n += m.cantidad; });
       return '<div class="mov"><div class="cab"><span><span class="pill p-' + g.tipo + '">' + (g.consigna && g.tipo === "venta" ? "Cobro de consigna" : g.consigna && g.tipo === "merma" ? "Muestra o merma (consigna)" : nombres[g.tipo] + (g.consigna && g.tipo !== "devolucion" ? " (consigna)" : "")) + "</span> " + esc(fechaBonita(g.fecha)) + "</span><span>" + esc(nombrePersona(g.quien)) + "</span></div>" +
         (g.cliente ? '<div style="font-weight:600;margin-top:6px">' + esc(g.cliente) + "</div>" : "") +
@@ -1517,9 +1546,22 @@
         (g.tipo === "apartado" && g.anticipo ? '<div class="cobro ok">💵 Ya dio <b>' + pesos(g.anticipo) + "</b> de anticipo · resta " + pesos(Math.max(0, n * g.precio - g.anticipo)) + "</div>" : "") +
         (g.tipo === "consigna" ? estadoCobro(cob[g.grupo]) + (cob[g.grupo] && cob[g.grupo].faltan ? '<button class="btn chico verde" style="margin-top:8px" data-cobrar="' + esc(cob[g.grupo].tienda) + '">Pasar a cobrar</button>' : "") +
           '<div style="font-size:13px;margin-top:8px">' + estadoRemision(g.grupo) + "</div>" : "") + "</div>";
-    }).join("") : '<p class="vacio">No hay movimientos.</p>';
+    };
+    if (conPagos) h += mezcla.length ? mezcla.map(function (x) { return x.g ? tarjetaMov(x.g) : tarjetaPago(x.a); }).join("") : '<p class="vacio">No hay movimientos.</p>';
+    else if (filtroHist !== "pagos") h += gs.length ? gs.slice(0, 200).map(tarjetaMov).join("") : '<p class="vacio">No hay movimientos.</p>';
     v.innerHTML = h;
     v.querySelectorAll("[data-f]").forEach(function (b) { b.onclick = function () { filtroHist = b.getAttribute("data-f"); pintar(); }; });
+    var pn = document.getElementById("pagonuevo");
+    if (pn) {
+      pn.onclick = function () { var x = document.getElementById("pagobox"); x.hidden = !x.hidden; if (!x.hidden) document.getElementById("pagomonto").focus(); };
+      document.getElementById("pagook").onclick = function () {
+        var bt = this, td = document.getElementById("pagotienda").value, monto = parseFloat(String(document.getElementById("pagomonto").value).replace(/[$,\s]/g, "")) || 0;
+        if (!td) { aviso("No hay tiendas con consigna todavía.", true); return; }
+        if (!(monto > 0)) { aviso("Pon el monto del pago", true); return; }
+        bt.disabled = true;
+        api("POST", "/abonos", { tienda: td, monto: monto, nota: document.getElementById("pagonota").value, fecha: D.hoy, cobro: document.getElementById("pagocobro").value }).then(function (r) { bt.disabled = false; if (!r.ok) { aviso(r.error || "No se pudo.", true); return; } aviso("Pago de " + pesos(monto) + " guardado"); cargar(); });
+      };
+    }
     var rt = document.getElementById("restiendas"); if (rt) rt.onclick = function () { imagenTiendas(rt); };
     v.querySelectorAll("[data-recibo]").forEach(function (b) { b.onclick = function () { rgrupo = b.getAttribute("data-recibo"); ir("remision"); }; });
     v.querySelectorAll("[data-cobrar]").forEach(function (b) { b.onclick = function () { lform = null; ltienda = b.getAttribute("data-cobrar"); ir("liquidar"); }; });
