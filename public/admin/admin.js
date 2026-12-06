@@ -10,6 +10,7 @@
   try { ciudad = localStorage.getItem("crunchitos-ciudad"); } catch (e) {}
   var filtroHist = "todos";
   var form = null; // estado del formulario de movimiento
+  var pegar = { abierto: false, texto: "", clientes: null }; // "Pegar pedido de WhatsApp" en Vender
 
   // ——— utilidades
   function esc(s) {
@@ -651,6 +652,52 @@
     var def = precios.find(function (p) { return /emprendedor|distrib/i.test(p.nombre); }) || precios[0];
     return { tipo: tipo, items: {}, precio: tipo === "entrada" ? Number(D.ajustes.costo) : (def ? Number(def.valor) : 0), cliente: "", nota: "", fecha: D.hoy, enviando: false };
   }
+  // Lee el mensaje de /pedido (o cualquier lista "N Sabor") y regresa [{nombre, items:{id:n}}].
+  function leerPedido(txt) {
+    var norm = function (x) { return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[*_•·]/g, " ").replace(/\s+/g, " ").trim(); };
+    var prods = D.productos.map(function (p) { return { id: p.id, n: norm(p.nombre_base + " " + p.sabor) }; }).sort(function (a, b) { return b.n.length - a.n.length; });
+    var sabor = function (frag) {
+      var f = norm(frag); for (var i = 0; i < prods.length; i++) if (f.indexOf(prods[i].n) >= 0) return prods[i].id;
+      // si no viene exacto (ej. "jicama habanero"), el sabor con más palabras que coinciden (mínimo 2)
+      var mejor = null, pts = 1, emp = false;
+      prods.forEach(function (p) { var c = p.n.split(" ").filter(function (w) { return w.length >= 3 && f.indexOf(w) >= 0; }).length; if (c > pts) { pts = c; mejor = p.id; emp = false; } else if (c === pts && c > 1) emp = true; });
+      return emp ? null : mejor;
+    };
+    var trozos = function (lin) {
+      var it = {}, malos = [];
+      lin.split(/,|\n/).forEach(function (fr) {
+        var m = /(\d+)\s*(?:x|×)?\s*(.+)/i.exec(fr.trim()); if (!m) return;
+        var id = sabor(m[2]); if (id) it[id] = (it[id] || 0) + Number(m[1]); else malos.push(fr.trim());
+      });
+      return { it: it, malos: malos };
+    };
+    var lineas = String(txt || "").split("\n"), i0 = -1;
+    lineas.forEach(function (l, i) { if (/por cliente/i.test(l)) i0 = i; });
+    var out = [], malos = [];
+    if (i0 >= 0) {
+      lineas.slice(i0 + 1).forEach(function (l) {
+        var m = /^\s*[-•*]?\s*([^:]+):\s*(.+)$/.exec(l); if (!m) return;
+        var r = trozos(m[2]); malos = malos.concat(r.malos);
+        if (Object.keys(r.it).length) out.push({ nombre: m[1].replace(/[*_]/g, "").trim(), items: r.it });
+      });
+    }
+    if (!out.length) {
+      var it = {};
+      lineas.forEach(function (l) { if (/total/i.test(l)) return; var r = trozos(l); malos = malos.concat(r.malos); Object.keys(r.it).forEach(function (k) { it[k] = (it[k] || 0) + r.it[k]; }); });
+      if (Object.keys(it).length) out.push({ nombre: "", items: it });
+    }
+    out.malos = malos.filter(function (x) { return x && !/pedido|total|bolsas?$/i.test(x); });
+    return out;
+  }
+  function usarPedido(c) {
+    form.items = {}; Object.keys(c.items).forEach(function (k) { form.items[k] = c.items[k]; });
+    if (c.nombre) form.cliente = c.nombre;
+    if (form.tipo !== "consigna" && form.tipo !== "apartado" && form.tipo !== "venta") form.tipo = "apartado";
+    pegar.abierto = false; pegar.clientes = null; pegar.texto = "";
+    var n = 0; Object.keys(c.items).forEach(function (k) { n += c.items[k]; });
+    aviso("Listo: " + n + " bolsas" + (c.nombre ? " para " + c.nombre : "") + ". Revisa el precio y guarda.");
+  }
+
   function vVender(v) {
     if (!form) form = nuevoForm(vista === "entrada" ? "entrada" : "venta");
     var st = stock(), f = form, esEntrada = f.tipo === "entrada";
@@ -660,6 +707,17 @@
       h += '<div class="chips" role="group" aria-label="Tipo" style="margin-bottom:14px">' + [["venta", "Venta"], ["apartado", "Apartar"], ["consigna", "Consigna"], ["tomada", "Me llevé / regalo"], ["merma", "Merma"]].map(function (t) {
         return '<button class="chip" data-t="' + t[0] + '" aria-pressed="' + (f.tipo === t[0]) + '">' + t[1] + "</button>";
       }).join("") + "</div>";
+      h += '<button class="btn chico claro" id="pegarbtn" style="margin:-4px 0 12px">📋 Pegar pedido de WhatsApp</button>';
+      if (pegar.abierto) {
+        h += '<div class="caja" style="margin-bottom:14px"><label style="margin:0">Pega aquí el mensaje del pedido<textarea id="pegartxt" rows="7" placeholder="Ej.&#10;• 10 Pepino adobado&#10;• 4 Jícama esquite&#10;o el mensaje completo de crunchitos.mx/pedido">' + esc(pegar.texto) + "</textarea></label>" +
+          '<button class="btn chico verde" id="pegarok" style="margin-top:8px">Llenar el pedido</button>';
+        if (pegar.clientes && pegar.clientes.length > 1) {
+          h += '<p style="margin:12px 0 6px;font-weight:600">El pedido trae varios clientes. ¿Cuál quieres registrar?</p><div class="chips">' +
+            pegar.clientes.map(function (c, i) { var n = 0; Object.keys(c.items).forEach(function (k) { n += c.items[k]; }); return '<button class="chip" data-pegcli="' + i + '">' + esc(c.nombre || "Sin nombre") + " · " + n + "</button>"; }).join("") + "</div>" +
+            '<p class="vacio" style="margin-top:6px;font-size:13px">Guarda uno y vuelve a tocar "Pegar pedido" para el siguiente.</p>';
+        }
+        h += "</div>";
+      }
     } else {
       h += '<p class="vacio" style="margin:-4px 0 14px">Pon cuántas bolsas llegaron de cada sabor.</p>';
     }
@@ -704,6 +762,18 @@
     if (esEntrada) h += '<button class="enlace" id="cancelar">Cancelar</button>';
     h += '<div class="barra"><button class="btn ' + (f.tipo === "venta" ? "verde" : f.tipo === "consigna" || f.tipo === "apartado" ? "morado" : "") + '" id="guardar"></button></div>';
     v.innerHTML = h;
+    var pb = document.getElementById("pegarbtn");
+    if (pb) pb.onclick = function () { guardarCampos(); pegar.abierto = !pegar.abierto; pintar(); if (pegar.abierto) setTimeout(function () { var t = document.getElementById("pegartxt"); if (t) t.focus(); }, 50); };
+    var po = document.getElementById("pegarok");
+    if (po) po.onclick = function () {
+      guardarCampos(); pegar.texto = document.getElementById("pegartxt").value;
+      var cs = leerPedido(pegar.texto);
+      if (!cs.length) { aviso("No encontré sabores en el mensaje. Revisa que diga la cantidad y el sabor (ej. 10 Pepino adobado).", true); return; }
+      if (cs.malos.length) aviso("No reconocí: " + cs.malos.slice(0, 3).join(" · "), true);
+      if (cs.length === 1) { usarPedido(cs[0]); pintar(); return; }
+      pegar.clientes = cs; pintar();
+    };
+    v.querySelectorAll("[data-pegcli]").forEach(function (b) { b.onclick = function () { guardarCampos(); usarPedido(pegar.clientes[Number(b.getAttribute("data-pegcli"))]); pintar(); }; });
     v.querySelectorAll("[data-tienda]").forEach(function (b) {
       b.onclick = function () {
         guardarCampos();
