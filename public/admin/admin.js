@@ -10,7 +10,7 @@
   try { ciudad = localStorage.getItem("crunchitos-ciudad"); } catch (e) {}
   var filtroHist = "todos";
   var form = null; // estado del formulario de movimiento
-  var pegar = { abierto: false, texto: "", clientes: null }; // "Pegar pedido de WhatsApp" en Vender
+  var pegar = { abierto: false, texto: "", clientes: null, revisar: null, deMsg: false }; // "Pegar pedido de WhatsApp" en Vender
 
   // ——— utilidades
   function esc(s) {
@@ -363,7 +363,7 @@
   }
   function ir(v) {
     vista = v;
-    if (v === "vender") form = nuevoForm("venta");
+    if (v === "vender") { form = nuevoForm("venta"); pegar.deMsg = false; pegar.revisar = null; }
     if (v === "entrada") form = nuevoForm("entrada");
     if (v === "gastos") gform = null;
     pintar(); window.scrollTo(0, 0);
@@ -693,7 +693,7 @@
     form.items = {}; Object.keys(c.items).forEach(function (k) { form.items[k] = c.items[k]; });
     if (c.nombre) form.cliente = c.nombre;
     if (form.tipo !== "consigna" && form.tipo !== "apartado" && form.tipo !== "venta") form.tipo = "apartado";
-    pegar.abierto = false; pegar.clientes = null; pegar.texto = "";
+    pegar.abierto = false; pegar.clientes = null; pegar.texto = ""; pegar.revisar = null; pegar.deMsg = true;
     var n = 0; Object.keys(c.items).forEach(function (k) { n += c.items[k]; });
     aviso("Listo: " + n + " bolsas" + (c.nombre ? " para " + c.nombre : "") + ". Revisa el precio y guarda.");
   }
@@ -711,7 +711,16 @@
       if (pegar.abierto) {
         h += '<div class="caja" style="margin-bottom:14px"><label style="margin:0">Pega aquí el mensaje del pedido<textarea id="pegartxt" rows="7" placeholder="Ej.&#10;• 10 Pepino adobado&#10;• 4 Jícama esquite&#10;o el mensaje completo de crunchitos.mx/pedido">' + esc(pegar.texto) + "</textarea></label>" +
           '<button class="btn chico verde" id="pegarok" style="margin-top:8px">Llenar el pedido</button>';
-        if (pegar.clientes && pegar.clientes.length > 1) {
+        if (pegar.revisar) {
+          var rv = pegar.revisar, tot = 0;
+          h += '<div style="margin-top:14px;border-top:1px solid var(--linea,#eadfcb);padding-top:12px"><p style="margin:0 0 8px;font-weight:600">Revisa el pedido' + (rv.nombre ? " de " + esc(rv.nombre) : "") + ' antes de usarlo</p><p class="vacio" style="margin:0 0 8px;font-size:13px">Cambia las cantidades si no fue exacto. Pon 0 para quitar un sabor.</p>' +
+            D.productos.filter(function (p) { return rv.items[p.id] !== undefined; }).map(function (p) {
+              tot += rv.items[p.id] || 0;
+              return '<div class="fila" style="justify-content:space-between;align-items:center;margin:4px 0"><span>' + esc(p.nombre_base + " " + p.sabor) + '</span><input data-rev="' + esc(p.id) + '" inputmode="numeric" value="' + (rv.items[p.id] || 0) + '" style="width:70px;text-align:center"></div>';
+            }).join("") +
+            '<p style="margin:8px 0 0;font-weight:600" id="revtot">Total: ' + tot + " bolsas</p>" +
+            '<div class="fila" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn chico verde" id="revsi">✅ Sí, usar este pedido</button><button class="btn chico claro" id="revno">✖ No, cancelar</button></div></div>';
+        } else if (pegar.clientes && pegar.clientes.length > 1) {
           h += '<p style="margin:12px 0 6px;font-weight:600">El pedido trae varios clientes. ¿Cuál quieres registrar?</p><div class="chips">' +
             pegar.clientes.map(function (c, i) { var n = 0; Object.keys(c.items).forEach(function (k) { n += c.items[k]; }); return '<button class="chip" data-pegcli="' + i + '">' + esc(c.nombre || "Sin nombre") + " · " + n + "</button>"; }).join("") + "</div>" +
             '<p class="vacio" style="margin-top:6px;font-size:13px">Guarda uno y vuelve a tocar "Pegar pedido" para el siguiente.</p>';
@@ -770,10 +779,15 @@
       var cs = leerPedido(pegar.texto);
       if (!cs.length) { aviso("No encontré sabores en el mensaje. Revisa que diga la cantidad y el sabor (ej. 10 Pepino adobado).", true); return; }
       if (cs.malos.length) aviso("No reconocí: " + cs.malos.slice(0, 3).join(" · "), true);
-      if (cs.length === 1) { usarPedido(cs[0]); pintar(); return; }
-      pegar.clientes = cs; pintar();
+      if (cs.length === 1) { pegar.revisar = { nombre: cs[0].nombre, items: Object.assign({}, cs[0].items) }; pintar(); return; }
+      pegar.clientes = cs; pegar.revisar = null; pintar();
     };
-    v.querySelectorAll("[data-pegcli]").forEach(function (b) { b.onclick = function () { guardarCampos(); usarPedido(pegar.clientes[Number(b.getAttribute("data-pegcli"))]); pintar(); }; });
+    v.querySelectorAll("[data-pegcli]").forEach(function (b) { b.onclick = function () { guardarCampos(); var c = pegar.clientes[Number(b.getAttribute("data-pegcli"))]; pegar.revisar = { nombre: c.nombre, items: Object.assign({}, c.items) }; pintar(); }; });
+    v.querySelectorAll("[data-rev]").forEach(function (i) { i.oninput = function () { pegar.revisar.items[i.getAttribute("data-rev")] = Math.max(0, parseInt(i.value, 10) || 0); var t = 0; Object.keys(pegar.revisar.items).forEach(function (k) { t += pegar.revisar.items[k]; }); document.getElementById("revtot").textContent = "Total: " + t + " bolsas"; }; });
+    var rs = document.getElementById("revsi");
+    if (rs) rs.onclick = function () { guardarCampos(); var it = {}; Object.keys(pegar.revisar.items).forEach(function (k) { if (pegar.revisar.items[k] > 0) it[k] = pegar.revisar.items[k]; }); usarPedido({ nombre: pegar.revisar.nombre, items: it }); pintar(); };
+    var rn = document.getElementById("revno");
+    if (rn) rn.onclick = function () { guardarCampos(); pegar.revisar = null; if (!(pegar.clientes && pegar.clientes.length > 1)) { pegar.abierto = false; pegar.texto = ""; } pintar(); aviso("Cancelado, no se llenó nada"); };
     v.querySelectorAll("[data-tienda]").forEach(function (b) {
       b.onclick = function () {
         guardarCampos();
@@ -827,7 +841,16 @@
       var e = document.getElementById(id); if (e) e.oninput = function () { guardarCampos(); resumenBoton(); };
     });
     var c = document.getElementById("cancelar"); if (c) c.onclick = function () { ir("inventario"); };
-    document.getElementById("guardar").onclick = function () { enviar(false); };
+    document.getElementById("guardar").onclick = function () {
+      var b = this;
+      if (pegar.deMsg && b.getAttribute("data-ok") !== "1") {
+        b.setAttribute("data-ok", "1"); var txt0 = b.textContent;
+        b.textContent = "¿Confirmas? " + totalBolsas() + " bolsas" + (form.cliente ? " para " + form.cliente : "") + " · toca otra vez";
+        setTimeout(function () { if (b.isConnected && b.getAttribute("data-ok") === "1") { b.removeAttribute("data-ok"); b.textContent = txt0; } }, 6000);
+        return;
+      }
+      pegar.deMsg = false; enviar(false);
+    };
   }
   function guardarCampos() {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : null; };
