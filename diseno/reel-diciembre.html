@@ -42,7 +42,7 @@ var back = function (x) { x = cl(x, 0, 1); var c = 1.7; return 1 + (c + 1) * Mat
 function pon(e, x, y, s, rot, op) { e.style.left = x + "px"; e.style.top = y + "px"; e.style.transform = "translate(-50%,-50%) scale(" + s + ") rotate(" + (rot || 0) + "deg)"; e.style.opacity = op === undefined ? 1 : op; }
 function cierre(t0, titulo, sub) {
   var logo = el("", '<img src="' + R + 'logo.svg" style="width:360px;filter:drop-shadow(0 6px 0 #9A6A25)">');
-  var h = el("h", titulo), s = el("sub", sub || ""), wa = el("wa", WA + "614 235 5166"), web = el("web", "CRUNCHITOS.MX");
+  var h = el("h", titulo), s = el("sub", sub || ""), wa = el("wa", WA + "614 405 0022"), web = el("web", "CRUNCHITOS.MX");
   logo.style.opacity = 0;
   return function (t) {
     wa.style.opacity = 1;
@@ -125,7 +125,7 @@ if (r === "crunch") {
   var fuegos = []; for (var f = 0; f < 5; f++) { var g = []; for (var p = 0; p < 14; p++) g.push(el("", "", "width:18px;height:18px;border-radius:50%;background:" + ["#ECBE48", "#D33A2A", "#5E9A2A", "#EE8A1C", "#FFF6E6"][f])); fuegos.push(g); }
   var logo3 = el("", '<img src="' + R + 'logo.svg" style="width:360px;filter:drop-shadow(0 6px 0 #000)">');
   var cr3 = ["jicama", "pepino", "camote", "platano"].map(function (n) { return crunchi(n, 200, true); });
-  var feliz = el("h", "¡Feliz 2027!"), sub3 = el("sub", "Un deseo crujiente por cada sabor"), wa3 = el("wa", WA + "614 235 5166"), web3 = el("web", "CRUNCHITOS.MX");
+  var feliz = el("h", "¡Feliz 2027!"), sub3 = el("sub", "Un deseo crujiente por cada sabor"), wa3 = el("wa", WA + "614 405 0022"), web3 = el("web", "CRUNCHITOS.MX");
   pinta = function (t) {
     var paso = Math.floor(cl((t - 0.8) / 0.55, 0, 12)), out = t > 8 ? ease((t - 8) / 0.6) : 0;
     tit.style.opacity = 1 - out;

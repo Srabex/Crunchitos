@@ -20,7 +20,7 @@ const AJUSTES_INICIALES = {
     { nombre: "Consigna", valor: 45 },
     { nombre: "Público / domicilio", valor: 55 },
   ],
-  whatsapp: "526142355166",
+  whatsapp: "526144050022",
   stockBajo: 3,
   minimo: 10, // bolsas mínimas para pedido a domicilio desde la página
 };
@@ -223,7 +223,7 @@ async function db(env) {
       try { await env.DB.prepare(`ALTER TABLE ${t} ADD COLUMN ciudad TEXT NOT NULL DEFAULT 'chihuahua'`).run(); } catch (e) { /* ya existe */ }
     }
     await env.DB.batch([
-      env.DB.prepare("INSERT OR IGNORE INTO ciudades (id, nombre, whatsapp, orden, creado) VALUES ('chihuahua', 'Chihuahua', '526142355166', 0, ?)").bind(Date.now()),
+      env.DB.prepare("INSERT OR IGNORE INTO ciudades (id, nombre, whatsapp, orden, creado) VALUES ('chihuahua', 'Chihuahua', '526144050022', 0, ?)").bind(Date.now()),
       env.DB.prepare("INSERT OR IGNORE INTO ciudades (id, nombre, whatsapp, orden, creado, publica) VALUES ('guadalajara', 'Guadalajara', '523317608242', 1, ?, 0)").bind(Date.now()),
       env.DB.prepare("UPDATE equipo SET ciudad = 'guadalajara' WHERE email = 'paolardzmq@gmail.com'"),
       env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('ciudades_v1', '1')"),
@@ -258,6 +258,19 @@ async function db(env) {
       env.DB.prepare("UPDATE movimientos SET pago = ? WHERE tipo = 'entrada'").bind(VICTOR),
       env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_entrada_pago', '1')"),
     ]);
+  }
+  // 7 dic 2026: WhatsApp nuevo solo de Crunchitos (614 405 0022) en vez del de Sebas.
+  if (!(await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'mig_wa_crunchitos'").first())) {
+    const fa = await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'ajustes'").first();
+    const st = [
+      env.DB.prepare("UPDATE ciudades SET whatsapp = '526144050022' WHERE id = 'chihuahua' AND whatsapp = '526142355166'"),
+      env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_wa_crunchitos', '1')"),
+    ];
+    if (fa) {
+      const a = JSON.parse(fa.valor || "{}");
+      if (!a.whatsapp || a.whatsapp === "526142355166") { a.whatsapp = "526144050022"; st.unshift(env.DB.prepare("UPDATE meta SET valor = ? WHERE llave = 'ajustes'").bind(JSON.stringify(a))); }
+    }
+    await env.DB.batch(st);
   }
   // Dinero que se le regresa a quien invirtió (baja lo que se le debe y sale de quien tenía el dinero).
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS reembolsos (
