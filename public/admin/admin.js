@@ -929,14 +929,16 @@
     });
     var T = Math.round(Number(total) || 0);
     if (T > 0) {
-      var sumF = 0, sumV = 0; filas.forEach(function (f) { sumF += f.falta; sumV += f.sem; });
-      filas.forEach(function (f) {
-        var base = sumF >= T ? (sumF ? f.falta / sumF * T : 0) : f.falta + (sumV ? f.sem / sumV : 1 / filas.length) * (T - sumF);
-        f.exacto = base / 5; f.pedir = Math.floor(f.exacto) * 5;
-      });
-      var resto = T - filas.reduce(function (a, f) { return a + f.pedir; }, 0);
-      filas.slice().sort(function (a, b) { return (b.exacto % 1) - (a.exacto % 1); }).forEach(function (f) { if (resto >= 5) { f.pedir += 5; resto -= 5; } });
-      if (resto > 0) filas.slice().sort(function (a, b) { return b.sem - a.sem; })[0].pedir += resto;
+      // Total fijo: de 5 en 5, siempre al sabor que se acaba primero (menos semanas con lo que tiene + lo ya asignado).
+      filas.forEach(function (f) { f.pedir = 0; });
+      var conVenta = filas.filter(function (f) { return f.sem > 0; });
+      var lista = conVenta.length ? conVenta : filas;
+      for (var asignado = 0; asignado + 5 <= T; asignado += 5) {
+        var min = null;
+        lista.forEach(function (f) { var cob = f.sem > 0 ? (f.tiene + f.pedir) / f.sem : f.tiene + f.pedir; if (!min || cob < min.c) min = { f: f, c: cob }; });
+        min.f.pedir += 5;
+      }
+      if (T - asignado > 0) lista.slice().sort(function (a, b) { return b.sem - a.sem; })[0].pedir += T - asignado;
     }
     return { filas: filas, dias: dias };
   }
