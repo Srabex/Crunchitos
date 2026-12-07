@@ -10,6 +10,8 @@
   try { ciudad = localStorage.getItem("crunchitos-ciudad"); } catch (e) {}
   var filtroHist = "todos";
   var form = null; // estado del formulario de movimiento
+  var qp = { abierto: false, total: "" }; // Inventario → ¿Qué pedir?
+  var QP_ENVIO = 3, QP_CUBRIR = 14, QP_VENTANA = 28; // días que tarda el envío, días que debe alcanzar, días de ventas que se miran
   var pegar = { abierto: false, texto: "", clientes: null, revisar: null, deMsg: false }; // "Pegar pedido de WhatsApp" en Vender
 
   // ——— utilidades
@@ -912,6 +914,49 @@
   }
 
   // ——— inventario
+  // Sugerencia de pedido a la fábrica por sabor, según lo que se vendió en las últimas semanas.
+  function quePedir(st, cs, total) {
+    var hoy = new Date(D.hoy + "T12:00:00"), desde = new Date(hoy.getTime() - QP_VENTANA * 864e5).toISOString().slice(0, 10);
+    var prim = null; D.movimientos.forEach(function (m) { if (m.tipo === "entrada" && (!prim || m.fecha < prim)) prim = m.fecha; });
+    var dias = QP_VENTANA;
+    if (prim && prim > desde) dias = Math.max(7, Math.round((hoy - new Date(prim + "T12:00:00")) / 864e5));
+    var filas = D.productos.map(function (p) {
+      var vend = 0; D.movimientos.forEach(function (m) { if (m.producto_id === p.id && m.tipo === "venta" && m.fecha >= desde) vend += m.cantidad; });
+      var tienda = 0; cs.forEach(function (c) { tienda += c.items[p.id] || 0; });
+      var tiene = Math.max(0, st[p.id] || 0) + tienda, diario = vend / dias;
+      var falta = Math.max(0, diario * (QP_ENVIO + QP_CUBRIR) - tiene);
+      return { p: p, vend: vend, sem: diario * 7, tiene: tiene, alcance: diario > 0 ? tiene / (diario * 7) : null, falta: falta, pedir: Math.ceil(falta / 5) * 5 };
+    });
+    var T = Math.round(Number(total) || 0);
+    if (T > 0) {
+      var sumF = 0, sumV = 0; filas.forEach(function (f) { sumF += f.falta; sumV += f.sem; });
+      filas.forEach(function (f) {
+        var base = sumF >= T ? (sumF ? f.falta / sumF * T : 0) : f.falta + (sumV ? f.sem / sumV : 1 / filas.length) * (T - sumF);
+        f.exacto = base / 5; f.pedir = Math.floor(f.exacto) * 5;
+      });
+      var resto = T - filas.reduce(function (a, f) { return a + f.pedir; }, 0);
+      filas.slice().sort(function (a, b) { return (b.exacto % 1) - (a.exacto % 1); }).forEach(function (f) { if (resto >= 5) { f.pedir += 5; resto -= 5; } });
+      if (resto > 0) filas.slice().sort(function (a, b) { return b.sem - a.sem; })[0].pedir += resto;
+    }
+    return { filas: filas, dias: dias };
+  }
+
+  function vQuePedir(st, cs) {
+    var r = quePedir(st, cs, qp.total), tot = 0;
+    var filas = r.filas.slice().sort(function (a, b) { return b.pedir - a.pedir || b.sem - a.sem; }).map(function (f) {
+      tot += f.pedir;
+      var al = f.alcance === null ? "–" : f.alcance >= 10 ? "+10 sem" : (Math.round(f.alcance * 10) / 10) + " sem";
+      var rojo = f.alcance !== null && f.alcance * 7 < QP_ENVIO + 7;
+      return "<tr><td><span class=\"punto\" style=\"background:" + esc(f.p.color) + "\"></span>" + esc(f.p.nombre_base + " " + f.p.sabor) + "</td><td class=num>" + (Math.round(f.sem * 10) / 10 || "–") + "</td><td class=num>" + f.tiene + '</td><td class="num' + (rojo ? " bajo" : "") + '">' + al + "</td><td class=num><strong>" + (f.pedir || "–") + "</strong></td></tr>";
+    }).join("");
+    return '<p style="font-size:13px;color:var(--suave);margin:10px 0 6px">Ventas de los últimos ' + r.dias + " días (directas y cobradas en consigna). Tienes = bodega + tiendas. En rojo: se acaba antes de que llegue el siguiente envío si no pides ya.</p>" +
+      '<div style="overflow-x:auto"><table><thead><tr><th>Sabor</th><th class=num title="Bolsas vendidas por semana">Por sem.</th><th class=num>Tienes</th><th class=num>Te alcanza</th><th class=num>Pedir</th></tr></thead><tbody>' + filas +
+      "</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class=num><b>" + tot + "</b></td></tr></tfoot></table></div>" +
+      '<div class="fila" style="gap:8px;align-items:flex-end;margin-top:10px;flex-wrap:wrap"><label style="margin:0;flex:1;min-width:150px">¿Quieres pedir un total fijo? (opcional)<input id="qptotal" inputmode="numeric" placeholder="Ej. 240" value="' + esc(qp.total) + '"></label><button class="btn chico claro" id="qpaplicar">Repartir</button></div>' +
+      '<button class="btn chico verde" id="qpwa" style="margin-top:10px"' + (tot ? "" : " disabled") + ">📲 Mandar pedido a la fábrica</button>" +
+      '<p style="font-size:12px;color:var(--suave);margin-top:8px">Es una sugerencia: mientras más ventas y cobros registres, más exacta sale. Ajusta lo que creas antes de mandarlo.</p>';
+  }
+
   function vInventario(v) {
     var st = stock(), cp = costoPromedio(), cs = consignas();
     var t = { e: 0, v: 0, t: 0, m: 0, c: 0 }, inv = [];
@@ -937,12 +982,23 @@
       '<div class="kpi"><span>Valor a costo</span><strong>' + pesos(quedan * cp) + "</strong><small>" + pesos(cp) + " por bolsa</small></div>" +
       '<div class="kpi"><span>Si se venden a público</span><strong>' + pesos(quedan * precioPublico()) + "</strong><small>" + pesos(precioPublico()) + " por bolsa</small></div>" +
       '<div class="kpi"><span>Han llegado</span><strong>' + num(t.e) + "</strong><small>bolsas en total</small></div></div>" +
+      '<div class="caja" style="margin-top:14px"><div class="fila entre" style="align-items:center"><div><b>📦 ¿Qué pedir a la fábrica?</b><div style="font-size:13px;color:var(--suave)">Según lo que se vendió · llega en ' + QP_ENVIO + " días · que alcance " + QP_CUBRIR / 7 + ' semanas</div></div><button class="btn chico" id="qpbtn">' + (qp.abierto ? "Ocultar" : "Ver sugerencia") + "</button></div>" + (qp.abierto ? vQuePedir(st, cs) : "") + "</div>" +
       vApartados() + vConsignas(cs) +
       '<div class="fila entre" style="margin-top:20px;align-items:center"><h2 style="margin:0">Por sabor</h2><span class="fila" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn chico" id="dispcli">📲 Mandar a un cliente</button><button class="btn chico verde" id="invimg">Compartir como imagen</button></span></div>' +
       '<div class="caja" id="dispbox" hidden style="margin-top:10px"><div style="font-weight:600;margin-bottom:4px">Imagen para clientes: los sabores que tienes hoy</div><div style="font-size:14px;color:var(--suave);margin-bottom:10px">Solo salen los sabores con bolsas en tu bodega (sin apartadas ni tiendas). No lleva precios.</div><div class="fila" style="gap:6px;flex-wrap:wrap"><button class="btn chico verde" data-disp="1">Con cuántas hay</button><button class="btn chico claro" data-disp="0">Solo los sabores</button></div></div><div class="caja" style="margin-top:10px;overflow-x:auto"><table><thead><tr><th>Sabor</th><th class=num>Llegó</th><th class=num>Vend.</th><th class=num title="Tomadas y merma">Otras</th><th class=num title="A consigna en tiendas">Tiendas</th><th class=num title="En bodega">Quedan</th></tr></thead><tbody>' + filas +
       "</tbody><tfoot><tr><td>Total</td><td class=num>" + t.e + "</td><td class=num>" + t.v + "</td><td class=num>" + (t.t + t.m) + "</td><td class=num>" + t.c + "</td><td class=num>" + quedan + "</td></tr></tfoot></table></div>" +
       '<p class="vacio">Quedan = disponibles en tu bodega (sin contar las apartadas). Tiendas = dejadas a consigna. Otras = bolsas que se tomaron o se echaron a perder. En rojo: sabores con ' + (D.ajustes.stockBajo || 0) + " bolsas o menos. Si lo que tienes en la mano no cuadra, toca «Ajustar conteo».</p>";
     document.getElementById("llego").onclick = function () { ir("entrada"); };
+    document.getElementById("qpbtn").onclick = function () { qp.abierto = !qp.abierto; pintar(); };
+    var qa = document.getElementById("qpaplicar"); if (qa) qa.onclick = function () { qp.total = document.getElementById("qptotal").value.replace(/\D/g, ""); pintar(); };
+    var qw = document.getElementById("qpwa");
+    if (qw) qw.onclick = function () {
+      var r = quePedir(st, cs, qp.total), tot = 0, lin = [];
+      r.filas.slice().sort(function (a, b) { return b.pedir - a.pedir; }).forEach(function (f) { if (f.pedir > 0) { tot += f.pedir; lin.push("• " + f.pedir + " " + f.p.nombre_base + " " + f.p.sabor); } });
+      var txt = "🛒 Pedido Crunchitos" + (variasCiudades() && ciudad !== "todas" ? " · " + nombreCiudad(ciudad) : "") + "\n" + lin.join("\n") + "\nTotal: " + tot + " bolsas";
+      if (navigator.clipboard) navigator.clipboard.writeText(textoWa(txt)).catch(function () {});
+      window.open("https://wa.me/?text=" + encodeURIComponent(textoWa(txt)), "_blank");
+    };
     document.getElementById("contar").onclick = function () { ir("conteo"); };
     var tb = document.getElementById("traspasar"); if (tb) tb.onclick = function () { ir("traspaso"); };
     document.getElementById("invimg").onclick = function () { imagenInventario(inv, t, quedan, cs, this); };
