@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<!-- Fotos para el catálogo de WhatsApp Business (1080×1080).
+     ?s=<id del sabor> (foto de la bolsa) o ?p=inicial|emprendedor|mayorista (paquetes). Sin precio en la imagen. -->
+<style>
+@font-face{font-family:"Gochi Hand";src:url(../public/fonts/GochiHand.woff) format("woff")}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Medium.woff) format("woff");font-weight:500}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Bold.woff) format("woff");font-weight:700}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1080px;overflow:hidden}
+body{font-family:Poppins,sans-serif;color:#3B2216;text-align:center;position:relative;
+  background:#ECBE48 repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,246,230,.16) 0deg 7deg,rgba(255,246,230,0) 7deg 14deg)}
+.logo{position:absolute;top:40px;left:50%;transform:translateX(-50%);width:300px;filter:drop-shadow(0 5px 0 #9A6A25)}
+.foto{position:absolute;top:170px;left:50%;transform:translateX(-50%);width:540px;height:720px;object-fit:cover;border-radius:34px;border:10px solid #FFF6E6;box-shadow:0 12px 0 #9A6A25}
+.nom{position:absolute;bottom:56px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#3B2216;color:#FFF6E6;border-radius:60px;padding:16px 48px;font-size:46px;font-weight:700}
+.nom small{color:#ECBE48;font-size:46px}
+.pq{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:60px}
+.pq .t{font-family:"Gochi Hand";font-size:128px;line-height:1;color:#FFF6E6;text-shadow:0 7px 0 #9A6A25,4px 7px 0 #9A6A25,-4px 7px 0 #9A6A25}
+.pq .n{font-size:230px;font-weight:700;line-height:1;margin-top:20px}
+.pq .b{font-size:52px;font-weight:700;margin-top:-6px}
+.pq .s{font-size:36px;font-weight:500;margin-top:26px;max-width:820px;line-height:1.3}
+.crs{display:flex;gap:6px;margin-top:30px}.crs img{width:150px}
+</style></head><body>
+<img class="logo" src="../public/img/logo.svg" alt="">
+<div id="x"></div>
+<script>
+var P={"jicama-limon":["Jícama","limón y sal"],"jicama-chile":["Jícama","con chile"],"jicama-habanero":["Jícama","habanero y miel"],"jicama-esquite":["Jícama","esquite"],"jicama-rancherito":["Jícama","rancherito"],"pepino-limon":["Pepino","limón y sal"],"pepino-adobado":["Pepino","adobado"],"camote-limon":["Camote","limón y sal"],"camote-adobado":["Camote","adobado"],"platano-natural":["Plátano","natural"],"platano-sal":["Plátano","con sal"],"platano-canela":["Plátano","azúcar y canela"]};
+var Q={inicial:["Paquete Inicial",36],emprendedor:["Paquete Emprendedor",75],mayorista:["Paquete Mayorista",130]};
+var u=new URLSearchParams(location.search),s=u.get("s"),p=u.get("p"),x=document.getElementById("x");
+if(s){x.innerHTML='<img class="foto" src="../public/img/bolsas/'+s+'.webp"><div class="nom">'+P[s][0]+' <small>'+P[s][1]+'</small></div>';}
+else{var q=Q[p];x.innerHTML='<div class="pq"><div class="t">'+q[0]+'</div><div class="n">'+q[1]+'</div><div class="b">bolsas</div><div class="s">Tú eliges los sabores · Para vender en tu negocio, oficina o con tus conocidos</div><div class="crs"><img src="../public/img/crunchi/jicama.webp"><img src="../public/img/crunchi/pepino.webp"><img src="../public/img/crunchi/camote.webp"><img src="../public/img/crunchi/platano.webp"></div></div>';}
+</script>
+</body></html>
