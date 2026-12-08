@@ -250,6 +250,13 @@ async function db(env) {
     try { await env.DB.prepare("ALTER TABLE abonos ADD COLUMN cobro TEXT NOT NULL DEFAULT ''").run(); } catch (e) { /* ya existe */ }
     await env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_abono_cobro', '1')").run();
   }
+  // Forma de pago del abono ('efectivo' | 'transferencia' a la cuenta de Crunchitos; '' = de antes, sin dato) y comprobante (foto).
+  // Lo que entra por transferencia queda en "Cuenta Crunchitos" en ¿Quién tiene el dinero? (8 dic 2026).
+  if (!(await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'mig_abono_metodo'").first())) {
+    try { await env.DB.prepare("ALTER TABLE abonos ADD COLUMN metodo TEXT NOT NULL DEFAULT ''").run(); } catch (e) { /* ya existe */ }
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS comprobantes (abono_id INTEGER PRIMARY KEY, img TEXT NOT NULL, quien TEXT NOT NULL DEFAULT '', creado INTEGER NOT NULL)").run();
+    await env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_abono_metodo', '1')").run();
+  }
   // Quién pagó la mercancía (solo entradas): 'caja' o el correo de quien la pagó de su bolsa (inversión que se le debe).
   // Todo lo que llegó antes del 5 dic 2026 lo pagó Víctor (decisión de Sebas).
   if (!(await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'mig_entrada_pago'").first())) {
@@ -416,7 +423,7 @@ async function datos(D, yo) {
     D.prepare("SELECT * FROM gastos ORDER BY fecha DESC, creado DESC").all(),
   ]);
   const rem = await D.prepare("SELECT * FROM remisiones").all();
-  const abo = await D.prepare("SELECT * FROM abonos ORDER BY fecha DESC, creado DESC").all();
+  const abo = await D.prepare("SELECT a.*, (SELECT length(c.img) FROM comprobantes c WHERE c.abono_id = a.id) AS comp FROM abonos a ORDER BY a.fecha DESC, a.creado DESC").all();
   const ent = await D.prepare("SELECT * FROM entregas ORDER BY fecha DESC, creado DESC").all();
   const ree = await D.prepare("SELECT * FROM reembolsos ORDER BY fecha DESC, creado DESC").all();
   const pts = await D.prepare("SELECT id, nombre, direccion, mapa, creado, ciudad, length(foto) AS tieneFoto FROM puntos ORDER BY creado").all();
@@ -578,8 +585,12 @@ async function liquidar(D, yo, body) {
     ...merma.map((x) => ins(gM, "merma", x, 0, 1)),
     ...(pagado > 0 ? [D.prepare("INSERT INTO abonos (tienda, monto, fecha, nota, quien, grupo, ciudad, creado) VALUES (?,?,?,?,?,?,?,?)")
       .bind(tienda, pagado, fecha, "Pago al cobrar", yo, vendidas.length ? gV : devueltas.length ? gD : gM, ciudad, ahora)] : []),
-    ...(pagado > 0 ? [D.prepare("UPDATE abonos SET cobro = ? WHERE grupo = ? AND creado = ?").bind(cobro, vendidas.length ? gV : devueltas.length ? gD : gM, ahora)] : []),
+    ...(pagado > 0 ? [D.prepare("UPDATE abonos SET cobro = ?, metodo = ? WHERE grupo = ? AND creado = ?").bind(cobro, metodoDe(body), vendidas.length ? gV : devueltas.length ? gD : gM, ahora)] : []),
   ]);
+  if (pagado > 0 && esImagen(body.comprobante)) {
+    const ab = await D.prepare("SELECT id FROM abonos WHERE grupo = ? AND creado = ?").bind(vendidas.length ? gV : devueltas.length ? gD : gM, ahora).first();
+    if (ab) await D.prepare("INSERT OR REPLACE INTO comprobantes (abono_id, img, quien, creado) VALUES (?,?,?,?)").bind(ab.id, body.comprobante, yo, Date.now()).run();
+  }
   return json({ ok: true });
 }
 
@@ -717,19 +728,38 @@ async function api(req, env, url) {
     if (!tienda) return error("Falta la tienda.");
     if (!Number.isFinite(monto) || monto <= 0 || monto > 1000000) return error("Pon el monto del abono.");
     const fecha = esFecha(body.fecha) ? body.fecha : hoyChihuahua();
-    await D.prepare("INSERT INTO abonos (tienda, monto, fecha, nota, quien, grupo, ciudad, creado, cobro) VALUES (?,?,?,?,?,'',?,?,?)")
-      .bind(tienda, monto, fecha, texto(body.nota, 200), yo, await ciudadDe(D, body, yo), Date.now(), await cobroDe(D, body, yo)).run();
+    const nuevo = await D.prepare("INSERT INTO abonos (tienda, monto, fecha, nota, quien, grupo, ciudad, creado, cobro, metodo) VALUES (?,?,?,?,?,'',?,?,?,?) RETURNING id")
+      .bind(tienda, monto, fecha, texto(body.nota, 200), yo, await ciudadDe(D, body, yo), Date.now(), await cobroDe(D, body, yo), metodoDe(body)).first();
+    if (nuevo && esImagen(body.comprobante)) await D.prepare("INSERT OR REPLACE INTO comprobantes (abono_id, img, quien, creado) VALUES (?,?,?,?)").bind(nuevo.id, body.comprobante, yo, Date.now()).run();
     return json({ ok: true });
   }
   const mAbo = /^\/abonos\/(\d+)$/.exec(ruta);
   if (mAbo && metodo === "DELETE") {
-    await D.prepare("DELETE FROM abonos WHERE id = ?").bind(Number(mAbo[1])).run();
+    await D.batch([D.prepare("DELETE FROM abonos WHERE id = ?").bind(Number(mAbo[1])), D.prepare("DELETE FROM comprobantes WHERE abono_id = ?").bind(Number(mAbo[1]))]);
+    return json({ ok: true });
+  }
+  // Comprobante de un pago: verlo, subirlo o cambiarlo. Forma de pago: cambiarla después.
+  const mComp = /^\/abonos\/(\d+)\/comprobante$/.exec(ruta);
+  if (mComp && metodo === "GET") {
+    const c = await D.prepare("SELECT img FROM comprobantes WHERE abono_id = ?").bind(Number(mComp[1])).first();
+    return c ? json({ ok: true, img: c.img }) : error("Ese pago no tiene comprobante.", 404);
+  }
+  if (mComp && metodo === "POST") {
+    if (!esImagen(body.img)) return error("La imagen no se pudo leer o pesa demasiado.");
+    const ab = await D.prepare("SELECT id FROM abonos WHERE id = ?").bind(Number(mComp[1])).first();
+    if (!ab) return error("Ese pago ya no existe.", 404);
+    await D.prepare("INSERT OR REPLACE INTO comprobantes (abono_id, img, quien, creado) VALUES (?,?,?,?)").bind(ab.id, body.img, yo, Date.now()).run();
+    return json({ ok: true });
+  }
+  const mMet = /^\/abonos\/(\d+)\/metodo$/.exec(ruta);
+  if (mMet && metodo === "POST") {
+    await D.prepare("UPDATE abonos SET metodo = ? WHERE id = ?").bind(metodoDe(body), Number(mMet[1])).run();
     return json({ ok: true });
   }
   if (ruta === "/entregas" && metodo === "POST") {
     const monto = Math.round((Number(body.monto) || 0) * 100) / 100;
     if (!Number.isFinite(monto) || monto <= 0 || monto > 1000000) return error("Pon cuánto dinero entregó.");
-    const de = await cobroDe(D, { cobro: body.de }, yo), a = await cobroDe(D, { cobro: body.a }, yo);
+    const de = body.de === CUENTA ? CUENTA : await cobroDe(D, { cobro: body.de }, yo), a = body.a === CUENTA ? CUENTA : await cobroDe(D, { cobro: body.a }, yo);
     if (de === a) return error("Quien entrega y quien recibe tienen que ser distintos.");
     const fecha = esFecha(body.fecha) ? body.fecha : hoyChihuahua();
     await D.prepare("INSERT INTO entregas (de, a, monto, fecha, nota, quien, ciudad, creado) VALUES (?,?,?,?,?,?,?,?)")
@@ -1054,6 +1084,11 @@ async function pagoDe(D, v, yo) {
   if (t.startsWith("caja:")) return "caja:" + (await cobroDe(D, { cobro: t.slice(5) }, yo));
   return cobroDe(D, { cobro: t }, yo);
 }
+// "Cuenta Crunchitos" (BBVA a nombre de Víctor): donde queda lo que entra por transferencia. Se usa como un "quién" más en entregas.
+const CUENTA = "cuenta";
+function metodoDe(body) { const m = String((body && body.metodo) || ""); return m === "efectivo" || m === "transferencia" ? m : ""; }
+// Foto del comprobante: data URL de imagen, ya achicada en el cel (máx. ~1.5 MB de texto).
+function esImagen(v) { return typeof v === "string" && v.length < 1500000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v); }
 async function cobroDe(D, body, yo) {
   const c = String((body && body.cobro) || "").trim().toLowerCase();
   if (!c || c === yo) return yo;
