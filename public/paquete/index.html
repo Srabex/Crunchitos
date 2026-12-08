@@ -132,10 +132,9 @@ input:focus{outline:none;border-color:var(--amarillo)}
       <div><label for="nom">Tu nombre</label><input type="text" id="nom" autocomplete="name" placeholder="Nombre"></div>
       <div><label for="zona">Colonia o zona</label><input type="text" id="zona" placeholder="Ej. Col. Álamos"></div>
     </div>
-    <label style="margin-top:12px">¿Cómo pagas?</label>
+    <label style="margin-top:12px">¿Cómo pagas? <small style="font-weight:500">(por ahora solo efectivo)</small></label>
     <div class="opc" id="pagos">
       <button class="btn claro" type="button" data-pago="Efectivo" aria-pressed="false">Efectivo</button>
-      <button class="btn claro" type="button" data-pago="Transferencia" aria-pressed="false">Transferencia</button>
     </div>
     <label for="nota" style="margin-top:12px">Nota (opcional)</label>
     <input type="text" id="nota" placeholder="Ej. entrégamelo el sábado en la tarde">
@@ -168,8 +167,9 @@ input:focus{outline:none;border-color:var(--amarillo)}
     { id: "mayorista", nombre: "Paquete Mayorista", n: 130, precio: 5000, sub: "Mejor precio por bolsa" }
   ];
   var K = "crunchitos-paquete-v1";
-  var st = { paq: "emprendedor", items: {}, sorpresa: false, nom: "", zona: "", pago: "", nota: "" };
+  var st = { paq: "emprendedor", items: {}, sorpresa: false, nom: "", zona: "", pago: "Efectivo", nota: "" };
   try { var g = JSON.parse(localStorage.getItem(K) || "null"); if (g && g.items) st = Object.assign(st, g); } catch (e) {}
+  st.pago = "Efectivo"; // 8 dic 2026: por ahora solo efectivo
   var guardar = function () { try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {} };
   var $ = function (id) { return document.getElementById(id); };
   var pesos = function (n) { return "$" + n.toLocaleString("es-MX"); };
