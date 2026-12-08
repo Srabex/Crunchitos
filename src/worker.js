@@ -831,6 +831,12 @@ async function api(req, env, url) {
     return json({ ok: true });
   }
   const mPrecio = /^\/movimientos\/(g-[\w-]+)$/.exec(ruta);
+  if (mPrecio && metodo === "PUT" && body.nota !== undefined) {
+    // 7 dic 2026: poner o cambiar la nota de cualquier movimiento desde Historial.
+    const nota = String(body.nota || "").trim().slice(0, 300);
+    await D.prepare("UPDATE movimientos SET nota = ? WHERE grupo = ?").bind(nota, mPrecio[1]).run();
+    return json({ ok: true });
+  }
   if (mPrecio && metodo === "PUT") {
     const precio = Number(body.precio);
     if (!Number.isFinite(precio) || precio < 0 || precio > 100000) return error("Revisa el precio.");

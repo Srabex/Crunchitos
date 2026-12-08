@@ -1799,6 +1799,7 @@
         '<span class="fila" style="gap:6px">' + (g.tipo === "venta" || g.tipo === "entrada" || g.tipo === "consigna" || g.tipo === "apartado" ? '<button class="btn chico claro" data-precio-g="' + esc(g.grupo) + '" data-actual="' + g.precio + '" data-t="' + g.tipo + '">' + (g.tipo === "entrada" ? "Cambiar costo" : "Cambiar precio") + "</button>" : "") +
         (g.tipo === "entrada" ? '<button class="btn chico claro" data-quienpago="' + esc(g.grupo) + '" data-actual="' + esc(g.pago || "caja") + '" data-quien="' + esc(g.quien) + '">¿Quién pagó?</button>' : "") +
         (g.tipo === "consigna" ? '<button class="btn chico claro" data-recibo="' + esc(g.grupo) + '">Recibo</button>' : "") +
+        '<button class="btn chico claro" data-nota-g="' + esc(g.grupo) + '" data-actual="' + esc(g.nota || "") + '">' + (g.nota ? "Cambiar nota" : "Poner nota") + '</button>' +
         '<button class="btn chico peligro" data-borrar="' + esc(g.grupo) + '">Borrar</button></span></div>' +
         (g.tipo === "apartado" && g.anticipo ? '<div class="cobro ok">💵 Ya dio <b>' + pesos(g.anticipo) + "</b> de anticipo · resta " + pesos(Math.max(0, n * g.precio - g.anticipo)) + "</div>" : "") +
         (g.tipo === "consigna" ? estadoCobro(cob[g.grupo]) + (cob[g.grupo] && cob[g.grupo].faltan ? '<button class="btn chico verde" style="margin-top:8px" data-cobrar="' + esc(cob[g.grupo].tienda) + '">Pasar a cobrar</button>' : "") +
@@ -1859,6 +1860,13 @@
         var n = parseFloat(String(nuevo).replace(/[$,\s]/g, ""));
         if (!(n >= 0)) { aviso("Ese número no es válido."); return; }
         api("PUT", "/movimientos/" + b.getAttribute("data-precio-g"), { precio: n }).then(function (r) { aviso(r.ok ? "Actualizado" : (r.error || "No se pudo cambiar.")); cargar(); });
+      };
+    });
+    v.querySelectorAll("[data-nota-g]").forEach(function (b) {
+      b.onclick = function () {
+        var nueva = window.prompt("Nota (ej. muestras para Carlos de las vending):", b.getAttribute("data-actual"));
+        if (nueva === null) return;
+        api("PUT", "/movimientos/" + b.getAttribute("data-nota-g"), { nota: nueva }).then(function (r) { aviso(r.ok ? "Nota guardada" : (r.error || "No se pudo guardar.")); cargar(); });
       };
     });
     v.querySelectorAll("[data-borrar]").forEach(function (b) {
