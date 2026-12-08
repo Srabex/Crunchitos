@@ -1378,7 +1378,7 @@
     if (t.faltan) l.push("📦 En consigna en tu tienda: " + t.faltan + (t.faltan === 1 ? " bolsa" : " bolsas") + " · " + pesos(t.enTienda) + " (se pagan conforme las vendas)");
     if (t.faltan) {
       var q = quedanEnTienda(t); if (q.length) { l.push(""); l.push("_Deberían quedar:_"); q.forEach(function (x) { l.push("- " + x[1] + " " + x[0]); }); }
-      l.push(""); l.push("Por ahora el pago es en efectivo. Gracias.");
+      l.push(""); l.push("Me pagas aquí y me mandas el comprobante: " + location.origin + "/pago/?de=" + encodeURIComponent(t.tienda));
     }
     l.push(""); l.push("¡Gracias por vender Crunchitos! 🙌");
     return l.join(N);
@@ -1435,7 +1435,7 @@
       }
       g.fillStyle = "#3B2216"; g.fillRect(0, H - 120, W, 120);
       g.textAlign = "center"; g.fillStyle = "#FFF6E6"; g.font = "600 28px Poppins, sans-serif";
-      g.fillText(resumenCuenta(t).tipo === "debe" ? "Por ahora el pago es en efectivo" : "¡Gracias por vender Crunchitos!", W / 2, H - 50);
+      g.fillText(resumenCuenta(t).tipo === "debe" ? "Paga y manda tu comprobante en crunchitos.mx/pago" : "¡Gracias por vender Crunchitos!", W / 2, H - 50);
       compartirCanvas(cv, "cuenta-" + t.tienda.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png", "Cuenta Crunchitos · " + t.tienda, function () { btn.textContent = txt; btn.disabled = false; });
     };
     var hecho = false, go = function () { if (hecho) return; hecho = true; (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(listo); };
