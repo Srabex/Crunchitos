@@ -257,6 +257,14 @@ async function db(env) {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS comprobantes (abono_id INTEGER PRIMARY KEY, img TEXT NOT NULL, quien TEXT NOT NULL DEFAULT '', creado INTEGER NOT NULL)").run();
     await env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_abono_metodo', '1')").run();
   }
+  // Apartado "sobre pedido" (9 dic 2026): ya se vendió/pagó pero la mercancía no ha llegado; no resta de bodega hasta "Ya llegó".
+  // Forma de pago del anticipo (antmetodo) y su comprobante (comprobantes_ap, por grupo).
+  if (!(await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'mig_porllegar'").first())) {
+    try { await env.DB.prepare("ALTER TABLE movimientos ADD COLUMN porllegar INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
+    try { await env.DB.prepare("ALTER TABLE movimientos ADD COLUMN antmetodo TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS comprobantes_ap (grupo TEXT PRIMARY KEY, img TEXT NOT NULL, quien TEXT NOT NULL DEFAULT '', creado INTEGER NOT NULL)").run();
+    await env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_porllegar', '1')").run();
+  }
   // Quién pagó la mercancía (solo entradas): 'caja' o el correo de quien la pagó de su bolsa (inversión que se le debe).
   // Todo lo que llegó antes del 5 dic 2026 lo pagó Víctor (decisión de Sebas).
   if (!(await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'mig_entrada_pago'").first())) {
@@ -428,7 +436,9 @@ async function datos(D, yo) {
   const ree = await D.prepare("SELECT * FROM reembolsos ORDER BY fecha DESC, creado DESC").all();
   const pts = await D.prepare("SELECT id, nombre, direccion, mapa, creado, ciudad, length(foto) AS tieneFoto FROM puntos ORDER BY creado").all();
   const eqC = await D.prepare("SELECT email, ciudad FROM equipo").all();
+  const apc = await D.prepare("SELECT grupo FROM comprobantes_ap").all();
   return {
+    apComp: apc.results.map((r) => r.grupo),
     ciudades: await ciudades(D),
     miCiudad: await ciudadDe(D, {}, yo),
     ok: true,
@@ -465,7 +475,7 @@ async function ciudadDe(D, body, yo) {
 async function stockPorProducto(D, ciudad) {
   const { results } = await D.prepare(
     `SELECT producto_id, SUM(CASE WHEN tipo IN ('entrada','devolucion','ajuste','traspaso') THEN cantidad
-       WHEN consigna = 1 THEN 0 ELSE -cantidad END) AS stock
+       WHEN consigna = 1 OR porllegar = 1 THEN 0 ELSE -cantidad END) AS stock
      FROM movimientos ${ciudad ? "WHERE ciudad = ?" : ""} GROUP BY producto_id`).bind(...(ciudad ? [ciudad] : [])).all();
   return Object.fromEntries(results.map((r) => [r.producto_id, Number(r.stock) || 0]));
 }
@@ -487,7 +497,8 @@ async function guardarMovimiento(D, yo, body) {
   if (!items.length) return error("Agrega al menos una bolsa.");
 
   const ciudad = await ciudadDe(D, body, yo);
-  if (tipo !== "entrada" && tipo !== "devolucion" && !body.forzar) {
+  const porllegar = tipo === "apartado" && body.porllegar ? 1 : 0;
+  if (tipo !== "entrada" && tipo !== "devolucion" && !body.forzar && !porllegar) {
     const stock = await stockPorProducto(D, ciudad);
     const faltan = items.filter((i) => (stock[i.id] ?? 0) < i.n);
     if (faltan.length) return json({ ok: false, sinStock: faltan.map((i) => ({ id: i.id, hay: stock[i.id] ?? 0, pides: i.n })) }, 409);
@@ -500,9 +511,12 @@ async function guardarMovimiento(D, yo, body) {
   let anticipo = tipo === "apartado" ? Math.round((Number(body.anticipo) || 0) * 100) / 100 : 0;
   if (!Number.isFinite(anticipo) || anticipo < 0 || anticipo > 1000000) return error("Revisa el anticipo.");
   const pagoEnt = tipo === "entrada" ? await pagoDe(D, body.pago, yo) : "";
+  const antmetodo = tipo === "apartado" && anticipo > 0 ? metodoDe({ metodo: body.antmetodo }) : "";
   const st = items.map((i, k) =>
-    D.prepare(`INSERT INTO movimientos (grupo, tipo, producto_id, cantidad, precio, cliente, nota, quien, fecha, creado, ciudad, anticipo, pago)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(grupo, tipo, i.id, i.n, precio, cliente, nota, yo, fecha, ahora, ciudad, k === 0 ? anticipo : 0, pagoEnt));
+    D.prepare(`INSERT INTO movimientos (grupo, tipo, producto_id, cantidad, precio, cliente, nota, quien, fecha, creado, ciudad, anticipo, pago, porllegar, antmetodo)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(grupo, tipo, i.id, i.n, precio, cliente, nota, yo, fecha, ahora, ciudad, k === 0 ? anticipo : 0, pagoEnt, porllegar, antmetodo));
+  if (tipo === "apartado" && anticipo > 0 && esImagen(body.antcomp))
+    st.push(D.prepare("INSERT OR REPLACE INTO comprobantes_ap (grupo, img, quien, creado) VALUES (?,?,?,?)").bind(grupo, body.antcomp, yo, ahora));
   if (tipo === "consigna") {
     let tel = String(body.telefono ?? "").replace(/\D/g, "");
     if (tel.length === 10) tel = "52" + tel;
@@ -822,6 +836,7 @@ async function api(req, env, url) {
     await D.batch([
       D.prepare("DELETE FROM movimientos WHERE grupo = ?").bind(mBorrar[1]),
       D.prepare("DELETE FROM abonos WHERE grupo = ?").bind(mBorrar[1]),
+      D.prepare("DELETE FROM comprobantes_ap WHERE grupo = ?").bind(mBorrar[1]),
     ]);
     return json({ ok: true });
   }
@@ -830,7 +845,8 @@ async function api(req, env, url) {
   if (mEnt && metodo === "POST") {
     const como = body.como === "consigna" ? "consigna" : "venta";
     const fecha = esFecha(body.fecha) ? body.fecha : hoyChihuahua();
-    const st = [D.prepare("UPDATE movimientos SET tipo = ?, fecha = ? WHERE grupo = ? AND tipo = 'apartado'").bind(como, fecha, mEnt[1])];
+    const st = [D.prepare("UPDATE movimientos SET tipo = ?, fecha = ?, porllegar = 0 WHERE grupo = ? AND tipo = 'apartado'").bind(como, fecha, mEnt[1])];
+    let antComp = null;
     if (body.precio !== undefined) {
       const precio = Number(body.precio);
       if (!Number.isFinite(precio) || precio < 0 || precio > 100000) return error("Revisa el precio.");
@@ -839,15 +855,41 @@ async function api(req, env, url) {
     if (como === "consigna") st.push(D.prepare("INSERT OR IGNORE INTO remisiones (grupo, telefono, creado) VALUES (?, '', ?)").bind(mEnt[1], Date.now()));
     if (como === "consigna") {
       // El anticipo del apartado pasa a ser un pago (abono) de esa tienda/persona, para que no se pierda de la caja ni de su cuenta.
-      const ap = await D.prepare("SELECT cliente, quien, ciudad, COALESCE(SUM(anticipo), 0) ant FROM movimientos WHERE grupo = ? AND tipo = 'apartado'").bind(mEnt[1]).first();
+      const ap = await D.prepare("SELECT cliente, quien, ciudad, COALESCE(SUM(anticipo), 0) ant, MAX(antmetodo) am FROM movimientos WHERE grupo = ? AND tipo = 'apartado'").bind(mEnt[1]).first();
       if (ap && ap.ant > 0) {
-        st.push(D.prepare("INSERT INTO abonos (tienda, monto, fecha, nota, quien, grupo, ciudad, creado, cobro) VALUES (?,?,?,?,?,?,?,?,?)")
-          .bind(String(ap.cliente || "").trim(), ap.ant, fecha, "Anticipo del apartado", yo, mEnt[1], ap.ciudad || "chihuahua", Date.now(), ap.quien || yo));
+        st.push(D.prepare("INSERT INTO abonos (tienda, monto, fecha, nota, quien, grupo, ciudad, creado, cobro, metodo) VALUES (?,?,?,?,?,?,?,?,?,?)")
+          .bind(String(ap.cliente || "").trim(), ap.ant, fecha, "Anticipo del apartado", yo, mEnt[1], ap.ciudad || "chihuahua", Date.now(), ap.quien || yo, ap.am || ""));
         st.push(D.prepare("UPDATE movimientos SET anticipo = 0 WHERE grupo = ?").bind(mEnt[1]));
+        antComp = await D.prepare("SELECT img, quien, creado FROM comprobantes_ap WHERE grupo = ?").bind(mEnt[1]).first();
       }
     }
     await D.batch(st);
+    if (antComp) {
+      // El comprobante del anticipo se pasa al abono que se acaba de crear.
+      const ab = await D.prepare("SELECT id FROM abonos WHERE grupo = ? AND nota = 'Anticipo del apartado' ORDER BY id DESC LIMIT 1").bind(mEnt[1]).first();
+      if (ab) await D.batch([
+        D.prepare("INSERT OR REPLACE INTO comprobantes (abono_id, img, quien, creado) VALUES (?,?,?,?)").bind(ab.id, antComp.img, antComp.quien, antComp.creado),
+        D.prepare("DELETE FROM comprobantes_ap WHERE grupo = ?").bind(mEnt[1]),
+      ]);
+    }
     return json({ ok: true, grupo: mEnt[1] });
+  }
+  // Apartado sobre pedido: ya llegó la mercancía → ahora sí se separa de la bodega.
+  const mLlego = /^\/movimientos\/(g-[\w-]+)\/llego$/.exec(ruta);
+  if (mLlego && metodo === "POST") {
+    await D.prepare("UPDATE movimientos SET porllegar = 0 WHERE grupo = ? AND tipo = 'apartado'").bind(mLlego[1]).run();
+    return json({ ok: true });
+  }
+  // Comprobante del anticipo de un apartado.
+  const mApComp = /^\/movimientos\/(g-[\w-]+)\/comprobante$/.exec(ruta);
+  if (mApComp && metodo === "GET") {
+    const c = await D.prepare("SELECT img FROM comprobantes_ap WHERE grupo = ?").bind(mApComp[1]).first();
+    return c ? json({ ok: true, img: c.img }) : error("Ese anticipo no tiene comprobante.", 404);
+  }
+  if (mApComp && metodo === "POST") {
+    if (!esImagen(body.img)) return error("La imagen no se pudo leer o pesa demasiado.");
+    await D.prepare("INSERT OR REPLACE INTO comprobantes_ap (grupo, img, quien, creado) VALUES (?,?,?,?)").bind(mApComp[1], body.img, yo, Date.now()).run();
+    return json({ ok: true });
   }
   // Cambiar el anticipo de un apartado (total que ya dio).
   const mAnt = /^\/movimientos\/(g-[\w-]+)\/anticipo$/.exec(ruta);
@@ -857,6 +899,8 @@ async function api(req, env, url) {
     await D.batch([
       D.prepare("UPDATE movimientos SET anticipo = 0 WHERE grupo = ?").bind(mAnt[1]),
       D.prepare("UPDATE movimientos SET anticipo = ? WHERE id = (SELECT MIN(id) FROM movimientos WHERE grupo = ? AND tipo = 'apartado')").bind(monto, mAnt[1]),
+      ...(body.metodo !== undefined ? [D.prepare("UPDATE movimientos SET antmetodo = ? WHERE grupo = ?").bind(monto > 0 ? metodoDe(body) : "", mAnt[1])] : []),
+      ...(esImagen(body.img) ? [D.prepare("INSERT OR REPLACE INTO comprobantes_ap (grupo, img, quien, creado) VALUES (?,?,?,?)").bind(mAnt[1], body.img, yo, Date.now())] : []),
     ]);
     return json({ ok: true });
   }
