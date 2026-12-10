@@ -1143,6 +1143,7 @@ async function arreglarTortilleria3dic(DB) {
 async function pagoDe(D, v, yo) {
   const t = String(v || "").trim().toLowerCase();
   if (!t || t === "caja") return "caja:" + yo;
+  if (t === "caja:" + CUENTA) return "caja:" + CUENTA; // pagado desde la cuenta BBVA de Crunchitos
   if (t.startsWith("caja:")) return "caja:" + (await cobroDe(D, { cobro: t.slice(5) }, yo));
   return cobroDe(D, { cobro: t }, yo);
 }

@@ -114,3 +114,8 @@ Panel para Sebas, Paola (Pao, paolardzmq@gmail.com) y Víctor (victor.hernandez.
 - Commits en español.
 - Toda decisión se justifica por vender más o ahorrar tiempo de operación.
 - Estándar de sitios (OG, favicon, /pago): doc `claude/estandar-sitios.md` del proyecto Asesor Sebas. Marca: `claude/marca-crunchitos.md`.
+
+### Pagos desde la Cuenta Crunchitos (9 dic 2026)
+- En Gastos, "Llegó mercancía" y el cambio de "¿Quién pagó?" del Historial, dentro de "💵 Caja de Crunchitos" hay un chip/opción **🏦 Cuenta Crunchitos** → guarda `pago = "caja:cuenta"`.
+- Se resta del saldo de la cuenta en "¿Quién tiene el dinero?" (y en el reporte) con la misma lógica de caja (`dueCaja` → "cuenta"). No existe "Inversión de la cuenta": al cambiar a Inversión con cuenta seleccionada, se regresa a quien está usando el panel.
+- Servidor: `pagoDe` acepta `caja:cuenta` tal cual.

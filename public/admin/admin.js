@@ -80,11 +80,11 @@
   // "caja" (viejo) = caja que traía quien lo registró.
   function esCaja(p) { return !p || p === "caja" || String(p).indexOf("caja:") === 0; }
   function dueCaja(p, quien) { return String(p || "").indexOf("caja:") === 0 ? String(p).slice(5) : quien; }
-  function nombrePago(p, quien) { return esCaja(p) ? "Caja que traía " + nombrePersona(dueCaja(p, quien)) : "Inversión de " + nombrePersona(p); }
+  function nombrePago(p, quien) { return esCaja(p) ? (dueCaja(p, quien) === "cuenta" ? "🏦 Cuenta Crunchitos" : "Caja que traía " + nombrePersona(dueCaja(p, quien))) : "Inversión de " + nombrePersona(p); }
   function personasEq() { return [D.dueno].concat((D.equipo || []).map(function (e) { return e.email; })); }
   function selPago(id, actual, quien) {
     var ps = personasEq(), act = actual === "caja" || !actual ? "caja:" + (quien || D.yo) : actual;
-    return '<select id="' + id + '"><optgroup label="De la caja (dinero de Crunchitos)">' + ps.map(function (p) { return '<option value="caja:' + esc(p) + '"' + (act === "caja:" + p ? " selected" : "") + ">Caja que traía " + esc(nombrePersona(p)) + "</option>"; }).join("") + "</optgroup>" +
+    return '<select id="' + id + '"><optgroup label="De la caja (dinero de Crunchitos)">' + ps.map(function (p) { return '<option value="caja:' + esc(p) + '"' + (act === "caja:" + p ? " selected" : "") + ">Caja que traía " + esc(nombrePersona(p)) + "</option>"; }).join("") + '<option value="caja:cuenta"' + (act === "caja:cuenta" ? " selected" : "") + '>🏦 Cuenta Crunchitos (BBVA)</option></optgroup>' +
       '<optgroup label="Inversión (de su bolsa)">' + ps.map(function (p) { return '<option value="' + esc(p) + '"' + (act === p ? " selected" : "") + ">Inversión de " + esc(nombrePersona(p)) + "</option>"; }).join("") + "</optgroup></select>";
   }
   // Dos pasos: ¿caja o inversión? y ¿de quién?
@@ -94,11 +94,11 @@
       '<button type="button" class="chip" data-pt="caja" aria-pressed="' + caja + '">💵 Caja de Crunchitos</button>' +
       '<button type="button" class="chip" data-pt="inv" aria-pressed="' + !caja + '">💼 Inversión (de su bolsa)</button></div>' +
       '<h3 style="margin:12px 0 8px">' + (caja ? "¿Quién traía ese dinero de la caja?" : "¿Quién lo puso de su bolsa?") + '</h3><div class="chips">' +
-      personasEq().map(function (p) { return '<button type="button" class="chip" data-pp="' + esc(p) + '" aria-pressed="' + (quien === p) + '">' + esc(nombrePersona(p)) + "</button>"; }).join("") + "</div>" +
-      '<div style="font-size:12px;opacity:.75;margin-top:6px">' + (caja ? "Se resta de la caja y de lo que trae " + esc(nombrePersona(quien)) + "." : "Queda como inversión de " + esc(nombrePersona(quien)) + ": se le debe hasta que se le regrese.") + "</div>";
+      personasEq().concat(caja ? ["cuenta"] : []).map(function (p) { return '<button type="button" class="chip" data-pp="' + esc(p) + '" aria-pressed="' + (quien === p) + '">' + esc(nombrePersona(p)) + "</button>"; }).join("") + "</div>" +
+      '<div style="font-size:12px;opacity:.75;margin-top:6px">' + (caja ? (quien === "cuenta" ? "Se resta de la caja y del saldo de la 🏦 Cuenta Crunchitos (BBVA)." : "Se resta de la caja y de lo que trae " + esc(nombrePersona(quien)) + ".") : "Queda como inversión de " + esc(nombrePersona(quien)) + ": se le debe hasta que se le regrese.") + "</div>";
   }
   function pagoClicks(root, actual, poner) {
-    root.querySelectorAll("[data-pt]").forEach(function (b) { b.onclick = function () { var v = actual(), q = esCaja(v) ? dueCaja(v, D.yo) : v; poner(b.getAttribute("data-pt") === "caja" ? "caja:" + q : q); }; });
+    root.querySelectorAll("[data-pt]").forEach(function (b) { b.onclick = function () { var v = actual(), q = esCaja(v) ? dueCaja(v, D.yo) : v; if (q === "cuenta" && b.getAttribute("data-pt") !== "caja") q = D.yo; poner(b.getAttribute("data-pt") === "caja" ? "caja:" + q : q); }; });
     root.querySelectorAll("[data-pp]").forEach(function (b) { b.onclick = function () { var q = b.getAttribute("data-pp"); poner(esCaja(actual()) ? "caja:" + q : q); }; });
   }
   function selCobro(id, extra, conCuenta) {
