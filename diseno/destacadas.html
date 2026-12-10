@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Portadas de destacadas · Crunchitos</title>
+<!-- Portadas de historias destacadas de Instagram (1080×1920; Instagram recorta un círculo al centro).
+     ?d=sabores|vende|pide|donde|clientes. Amarillo de marca con rayos, círculo crema, Crunchi + emoji. Sin texto
+     (el nombre de la destacada lo pone Instagram abajo). 9 dic 2026. -->
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1920px;overflow:hidden}
+body{background:#ECBE48 repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,246,230,.22) 0deg 8deg,rgba(255,246,230,0) 8deg 16deg);position:relative}
+.c{position:absolute;left:50%;top:50%;width:720px;height:720px;margin:-360px 0 0 -360px;border-radius:50%;background:#FFF6E6;box-shadow:0 14px 0 #9A6A25;display:flex;align-items:center;justify-content:center}
+.c img{width:430px;filter:drop-shadow(0 10px 0 rgba(154,106,37,.35))}
+.c .mini{display:flex;align-items:center}
+.c .mini img{width:230px;margin:0 -40px}
+.e{position:absolute;right:30px;bottom:40px;width:230px;height:230px;border-radius:50%;background:#3B2216;display:flex;align-items:center;justify-content:center;font-size:130px;line-height:1;box-shadow:0 8px 0 rgba(59,34,22,.25)}
+</style></head><body>
+<div class="c" id="c"></div>
+<script>
+var D = {
+  sabores: { cr: ["jicama", "pepino", "camote", "platano"], e: "😋" },
+  vende: { cr: ["platano"], e: "💰" },
+  pide: { cr: ["pepino"], e: "🛍️" },
+  donde: { cr: ["camote"], e: "📍" },
+  clientes: { cr: ["jicama"], e: "❤️" }
+};
+var k = new URLSearchParams(location.search).get("d") || "sabores", d = D[k], c = document.getElementById("c");
+var img = function (b) { return '<img src="../public/img/crunchi/' + b + '.webp" alt="">'; };
+c.innerHTML = (d.cr.length > 1 ? '<div class="mini">' + d.cr.map(img).join("") + "</div>" : img(d.cr[0])) + '<div class="e">' + d.e + "</div>";
+</script>
+</body></html>
