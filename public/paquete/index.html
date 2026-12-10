@@ -153,8 +153,8 @@ input:focus{outline:none;border-color:var(--amarillo)}
   var WA = "526144050022";
   // Precios por ciudad (10 dic 2026): Guadalajara más barato porque allá hay más competencia (público sugerido $45).
   var PRECIOS = {
-    chihuahua: { sugerido: 55, inicial: 1500, emprendedor: 3000, mayorista: 5000 },
-    guadalajara: { sugerido: 45, inicial: 1300, emprendedor: 2600, mayorista: 4400 }
+    chihuahua: { sugerido: 55, inicial: 1500, emprendedor: 3000, mayorista: 5000 }
+    // guadalajara: { sugerido: 45, inicial: 1300, emprendedor: 2600, mayorista: 4400 }  ← oculto 10 dic 2026 (plan multisede: un solo precio)
   };
   var CIUDAD = "chihuahua";
   window.alCambiarCiudad = function (w, nom, id) { WA = w; if (id && PRECIOS[id] && id !== CIUDAD) { CIUDAD = id; ponerPrecios(); } pintar(); };
