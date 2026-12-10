@@ -8,7 +8,7 @@ R="/home/claude/crunchitos/"
 pdfs=[]; jpgs=[]
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome")
-    for i,f in enumerate(["emprendedores.html","emprendedores-p2.html"],1):
+    for i,f in enumerate(["emprendedores.html","emprendedores-p2.html","emprendedores-p3.html"],1):
         pg=b.new_page(viewport={"width":816,"height":1056},device_scale_factor=3)
         pg.goto("file://"+R+"diseno/"+f); pg.wait_for_timeout(1200)
         png=pg.screenshot(type="png")
