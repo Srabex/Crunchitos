@@ -119,3 +119,7 @@ Panel para Sebas, Paola (Pao, paolardzmq@gmail.com) y Víctor (victor.hernandez.
 - En Gastos, "Llegó mercancía" y el cambio de "¿Quién pagó?" del Historial, dentro de "💵 Caja de Crunchitos" hay un chip/opción **🏦 Cuenta Crunchitos** → guarda `pago = "caja:cuenta"`.
 - Se resta del saldo de la cuenta en "¿Quién tiene el dinero?" (y en el reporte) con la misma lógica de caja (`dueCaja` → "cuenta"). No existe "Inversión de la cuenta": al cambiar a Inversión con cuenta seleccionada, se regresa a quien está usando el panel.
 - Servidor: `pagoDe` acepta `caja:cuenta` tal cual.
+
+### Stickers de WhatsApp (10 dic 2026)
+- `diseno/stickers.html?s=0..15` (512×512 transparente; frases en la lista `S`) + `diseno/armar-stickers.py` (borde blanco, WebP <100 KB, PNG y `bandeja.png` 96×96). Salida en `diseno/stickers/`. 16: saludos, gracias, pedido confirmado, en camino, pago recibido, ¿cuántas bolsas?, pruébalos todos, se acabaron, y 4 navideños con gorro (quitar después del 6 de enero).
+- Ojo: en esos HTML no usar una variable global llamada `top` (es `window.top` y no se puede cambiar).

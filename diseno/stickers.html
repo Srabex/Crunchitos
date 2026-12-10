@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Stickers Crunchis</title>
+<!-- Stickers de WhatsApp (10 dic 2026). ?s=0..15 → 512×512 con fondo transparente.
+     El borde blanco de sticker se lo pone armar-stickers.py. Frases cortas, nada de "botana" ni "lana". -->
+<style>
+@font-face{font-family:"Gochi Hand";src:url(../public/fonts/GochiHand.woff) format("woff")}
+*{box-sizing:border-box;margin:0}
+html,body{width:512px;height:512px;overflow:hidden;background:transparent}
+.cn{position:absolute}
+.cn img{width:100%;display:block}
+.cn svg.gorro{position:absolute;width:52%;left:42%;top:-24%;transform:rotate(20deg)}
+.t{position:absolute;left:14px;right:14px;text-align:center;font-family:"Gochi Hand";color:#FFF6E6;line-height:.95;
+  -webkit-text-stroke:10px #3B2216;paint-order:stroke fill;text-shadow:0 6px 0 #3B2216}
+.t.roja{color:#ECBE48}
+.extra{position:absolute;font-size:70px}
+</style></head><body>
+<div id="app"></div>
+<script>
+var GORRO = '<svg class="gorro" viewBox="0 0 220 190" xmlns="http://www.w3.org/2000/svg">' +
+  '<path d="M22 150 C40 90 80 40 140 22 C170 14 196 30 192 60 C188 80 176 96 176 150 Z" fill="#D33A2A"/>' +
+  '<path d="M60 150 C74 100 104 60 140 40 C120 70 110 110 108 150 Z" fill="#B42B1E" opacity=".55"/>' +
+  '<rect x="6" y="136" width="196" height="44" rx="22" fill="#FFF6E6"/>' +
+  '<circle cx="194" cy="58" r="22" fill="#FFF6E6"/></svg>';
+// [personaje, texto, tamaño letra, arriba?, gorro?, rotación, emoji extra]
+var S = [
+  ["pepino", "¡Qué onda!", 92, 0, 0, -6, ""],
+  ["camote", "¡Gracias!", 96, 0, 0, 5, "💛"],
+  ["platano", "¡Va!", 120, 0, 0, -4, "👍"],
+  ["jicama", "¡Pedido confirmado!", 70, 0, 0, 4, "✅"],
+  ["pepino", "¡Ya voy en camino!", 70, 0, 0, 6, "🛵"],
+  ["camote", "¡Pago recibido!", 76, 0, 0, -5, "🙌"],
+  ["platano", "¿Cuántas bolsas?", 74, 0, 0, 5, ""],
+  ["jicama", "¡Pruébalos todos!", 72, 0, 0, -5, "😋"],
+  ["pepino", "Bien crunchy", 86, 0, 0, 4, "🤤"],
+  ["camote", "¡Ya se acabaron!", 72, 0, 0, -3, "😱"],
+  ["platano", "Jajaja", 104, 0, 0, -8, "😂"],
+  ["jicama", "¡Ahorita te contesto!", 66, 0, 0, 3, "⏳"],
+  ["pepino", "¡Feliz Navidad!", 78, 0, 1, -5, ""],
+  ["camote", "¡Felices fiestas!", 76, 0, 1, 5, ""],
+  ["platano", "¡Feliz Año Nuevo!", 74, 0, 1, -4, "🎉"],
+  ["jicama", "¡Buen día!", 92, 0, 1, 4, "☀️"]
+];
+var q = new URLSearchParams(location.search), s = S[+q.get("s") || 0];
+var w = s[4] ? 240 : 300, arriba = s[4] ? 78 : 20;
+document.getElementById("app").innerHTML =
+  '<div class="cn" style="left:' + ((512 - w) / 2) + 'px;top:' + arriba + 'px;width:' + w + 'px;transform:rotate(' + s[5] + 'deg)">' +
+  '<img src="../public/img/crunchi/' + s[0] + '.webp">' + (s[4] ? GORRO : "") + '</div>' +
+  (s[6] ? '<div class="extra" style="right:34px;top:40px">' + s[6] + '</div>' : "") +
+  '<div class="t' + (s[4] ? " roja" : "") + '" style="font-size:' + s[2] + 'px;bottom:' + (s[2] > 80 ? 26 : 18) + 'px">' + s[1] + '</div>';
+</script></body></html>
