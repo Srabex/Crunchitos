@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Crunchitos navideño</title>
+<!-- Piezas navideñas (9 dic 2026). ?f=historia (1080×1920, Emprende con Crunchitos → crunchitos.mx/paquete)
+     · ?f=perfil (1080×1080, foto de perfil FB/IG/WhatsApp; lo importante en el círculo)
+     · ?f=portada (1640×624, portada de Facebook) · ?f=portadawa (1920×1080, portada de WhatsApp Business).
+     Gorros de Santa dibujados encima de los Crunchis (no se tocan los personajes). Rojo #D33A2A y verde #2F7D5B
+     salen de las píldoras de la etiqueta. Sin precios. "snacks deshidratados", nunca "botana". -->
+<style>
+@font-face{font-family:"Gochi Hand";src:url(../public/fonts/GochiHand.woff) format("woff")}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Medium.woff) format("woff");font-weight:500}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Bold.woff) format("woff");font-weight:700}
+*{box-sizing:border-box;margin:0}
+html,body{overflow:hidden}
+body{font-family:Poppins,sans-serif;color:#3B2216;position:relative;
+  background:#ECBE48 repeating-conic-gradient(from 0deg at 50% 38%,rgba(255,246,230,.2) 0deg 6deg,rgba(255,246,230,0) 6deg 12deg)}
+.nieve{position:absolute;inset:0;pointer-events:none}
+.nieve i{position:absolute;border-radius:50%;background:#fff}
+.cn{position:absolute}
+.cn img{width:100%;display:block;filter:drop-shadow(0 10px 0 rgba(154,106,37,.5))}
+.cn svg.gorro{position:absolute;width:52%;left:42%;top:-24%;transform:rotate(20deg);filter:drop-shadow(0 5px 0 rgba(59,34,22,.18))}
+.luces{position:absolute;left:0;right:0;top:0;width:100%}
+.logo{display:block;filter:drop-shadow(0 8px 0 #9A6A25)}
+.h{font-family:"Gochi Hand";line-height:.98;color:#FFF6E6;text-shadow:0 7px 0 #9A6A25,4px 7px 0 #9A6A25,-4px 7px 0 #9A6A25}
+.rojo{color:#D33A2A}
+.caja{background:#FFF6E6;border-radius:34px;box-shadow:0 8px 0 #9A6A25}
+.pill{display:inline-block;background:#D33A2A;color:#fff;font-weight:700;border-radius:999px}
+.web{background:#3B2216;color:#ECBE48;font-weight:700;border-radius:999px;letter-spacing:3px;text-align:center}
+.web small{display:block;color:#FFF6E6;font-weight:500;letter-spacing:0}
+.verde{background:#2F7D5B}
+</style></head><body>
+<div class="nieve" id="nieve"></div>
+<div id="app"></div>
+<script>
+var GORRO = '<svg class="gorro" viewBox="0 0 220 190" xmlns="http://www.w3.org/2000/svg">' +
+  '<path d="M22 150 C40 90 80 40 140 22 C170 14 196 30 192 60 C188 80 176 96 176 150 Z" fill="#D33A2A"/>' +
+  '<path d="M60 150 C74 100 104 60 140 40 C120 70 110 110 108 150 Z" fill="#B42B1E" opacity=".55"/>' +
+  '<rect x="6" y="136" width="196" height="44" rx="22" fill="#FFF6E6"/>' +
+  '<circle cx="194" cy="58" r="22" fill="#FFF6E6"/></svg>';
+function cn(b, x, y, w, rot, sinGorro) {
+  return '<div class="cn" style="left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;transform:rotate(' + (rot || 0) + 'deg)">' +
+    '<img src="../public/img/crunchi/' + b + '.webp" alt="">' + (sinGorro ? "" : GORRO) + '</div>';
+}
+function luces(w, n, y0, caida) {
+  var cols = ["#D33A2A", "#2F7D5B", "#FFF6E6", "#3B2216"], s = '<svg class="luces" viewBox="0 0 ' + w + ' ' + (y0 + caida + 60) + '" xmlns="http://www.w3.org/2000/svg">';
+  var seg = w / n, d = "M0 " + y0;
+  for (var i = 0; i < n; i++) d += " Q" + (seg * i + seg / 2) + " " + (y0 + caida) + " " + (seg * (i + 1)) + " " + y0;
+  s += '<path d="' + d + '" fill="none" stroke="#3B2216" stroke-width="4"/>';
+  for (var i = 0; i < n; i++) for (var k = 1; k <= 3; k++) {
+    var t = k / 4, x = seg * i + seg * t, y = y0 + caida * 4 * t * (1 - t);
+    s += '<g transform="translate(' + x + ' ' + y + ') rotate(' + (t < .5 ? 12 : -12) + ')"><rect x="-6" y="0" width="12" height="10" rx="2" fill="#3B2216"/><ellipse cx="0" cy="26" rx="12" ry="18" fill="' + cols[(i * 3 + k) % 3] + '"/></g>';
+  }
+  return s + "</svg>";
+}
+function nieve(W, H, n) {
+  var h = "", r = 7;
+  for (var i = 0; i < n; i++) { r = (r * 9301 + 49297) % 233280; var a = r / 233280; r = (r * 9301 + 49297) % 233280; var b = r / 233280; r = (r * 9301 + 49297) % 233280; var c = r / 233280;
+    var s = 6 + c * 14; h += '<i style="left:' + (a * W) + 'px;top:' + (b * H) + 'px;width:' + s + 'px;height:' + s + 'px;opacity:' + (.35 + c * .45) + '"></i>'; }
+  document.getElementById("nieve").innerHTML = h;
+}
+var f = new URLSearchParams(location.search).get("f") || "historia", app = document.getElementById("app"), W, H;
+
+if (f === "historia") {
+  W = 1080; H = 1920;
+  app.innerHTML = luces(W, 4, 10, 70) +
+    '<img class="logo" src="../public/img/logo.svg" style="position:absolute;left:50%;transform:translateX(-50%);top:150px;width:420px">' +
+    '<div style="position:absolute;left:0;right:0;top:330px;text-align:center"><span class="pill verde" style="font-size:30px;padding:10px 30px;letter-spacing:4px">🎄 ESTA NAVIDAD</span></div>' +
+    '<div class="h" style="position:absolute;left:40px;right:40px;top:420px;text-align:center;font-size:132px">¡Emprende con<br>Crunchitos!</div>' +
+    '<div style="position:absolute;left:90px;right:90px;top:740px;text-align:center;font-size:36px;font-weight:700;line-height:1.3">El snack que todos piden en las posadas… <span class="rojo">¡y lo vendes tú!</span></div>' +
+    cn("jicama", 70, 930, 300, -10) + cn("pepino", 390, 990, 300, 6) + cn("camote", 710, 930, 300, 10) +
+    cn("platano", 410, 1250, 260, -6) +
+    '<div class="caja" style="position:absolute;left:70px;width:310px;top:1300px;padding:22px 24px;font-size:26px;line-height:1.35;font-weight:500">🎁 <b>Para regalar</b><br>y para vender en tu trabajo, escuela o negocio</div>' +
+    '<div class="caja" style="position:absolute;right:70px;width:310px;top:1300px;padding:22px 24px;font-size:26px;line-height:1.35;font-weight:500">💰 <b>Fácil de empezar</b><br>inviertes una vez, vendes y vuelves a surtir</div>' +
+    '<div class="web" style="position:absolute;left:110px;right:110px;bottom:150px;font-size:54px;padding:26px 30px 24px;box-shadow:0 8px 0 #9A6A25">crunchitos.mx/paquete<small style="font-size:28px;margin-top:6px">🎄 Arma tu paquete navideño</small></div>';
+  nieve(W, H, 70);
+}
+if (f === "perfil") {
+  W = 1080; H = 1080;
+  document.body.style.background = "#ECBE48 repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,246,230,.2) 0deg 7deg,rgba(255,246,230,0) 7deg 14deg)";
+  app.innerHTML = cn("jicama", 330, 220, 410, -6) +
+    '<img class="logo" src="../public/img/logo.svg" style="position:absolute;left:50%;transform:translateX(-50%);top:680px;width:620px">';
+  nieve(W, H, 38);
+}
+if (f === "portada" || f === "portadawa") {
+  var wa = f === "portadawa"; W = wa ? 1920 : 1640; H = wa ? 1080 : 624;
+  var k = wa ? 1.45 : 1, cx = W / 2;
+  app.innerHTML = luces(W, wa ? 5 : 4, 6, wa ? 80 : 55) +
+    '<div style="position:absolute;left:' + (cx - 450 * k) + 'px;width:' + 900 * k + 'px;top:' + (wa ? 150 : 92) + 'px;text-align:center">' +
+      '<img class="logo" src="../public/img/logo.svg" style="width:' + 400 * k + 'px;margin:0 auto">' +
+      '<div style="font-weight:700;font-size:' + 22 * k + 'px;letter-spacing:' + 6 * k + 'px;margin-top:6px">SNACKS DESHIDRATADOS</div>' +
+      '<div class="h" style="font-size:' + 84 * k + 'px;margin-top:' + 18 * k + 'px">¡Felices fiestas<br>crujientes!</div>' +
+    '</div>' +
+    cn("jicama", 90 * k, (wa ? 210 : 150), 230 * k, -10) + cn("pepino", (wa ? 120 : 300), (wa ? 640 : 330), 200 * k, 8) +
+    cn("camote", W - 320 * k, (wa ? 200 : 140), 230 * k, 9) + cn("platano", (wa ? W - 430 : W - 500), (wa ? 600 : 340), 200 * k, -8) +
+    '<div class="web" style="position:absolute;right:' + 40 * k + 'px;bottom:' + 30 * k + 'px;font-size:' + 24 * k + 'px;padding:' + 10 * k + 'px ' + 26 * k + 'px">CRUNCHITOS.MX</div>';
+  nieve(W, H, wa ? 60 : 45);
+}
+document.documentElement.style.width = document.body.style.width = W + "px";
+document.documentElement.style.height = document.body.style.height = H + "px";
+</script>
+</body></html>
