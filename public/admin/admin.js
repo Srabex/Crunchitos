@@ -149,7 +149,7 @@
       { t: "Cartel QR para tienditas", d: "Media carta, \"¡Pídelos aquí en caja!\" con precio a mano. Para el mostrador de cada punto de venta.", f: [["PDF para imprimir", "/kit/crunchitos-cartel-qr-tienda.pdf"], ["Imagen", "/kit/crunchitos-cartel-qr-tienda.png"]] }
     ] },
     { grupo: "Para emprendedores", items: [
-      { t: "Plan multisede (interno)", d: "3 hojas: un precio en todo México, bono de primera compra, nivel Distribuidor, un solo juego de documentos, sedes, reglas y siguientes pasos.", f: [["PDF", "crunchitos-plan-multisede.pdf"]] },
+      { t: "Plan multisede (interno)", d: "4 hojas: un precio en todo México, bono de primera compra, nivel Distribuidor, documentos, sedes, reglas y cómo abrir una sede (requisitos, prueba de 90 días).", f: [["PDF", "crunchitos-plan-multisede.pdf"]] },
       { t: "Guía del panel (para el equipo)", d: "2 hojas: entrar, ciudad, llegó mercancía, vender, consigna, cobrar a tienditas, apartados, gastos y entregas de dinero.", f: [["PDF", "crunchitos-guia-panel.pdf"]] },
       { t: "PDF Emprende con Crunchitos · CHIHUAHUA", d: "3 hojas: paquetes ($1,500 / $3,000 / $5,000, público $55), beneficios y paquete de prueba (los 12 sabores por $600). Sin teléfono; las ligas se pueden picar.", f: [["PDF", "crunchitos-emprende.pdf"], ["Hoja 1 (imagen)", "crunchitos-emprende-hoja1.jpg"], ["Hoja 2 (imagen)", "crunchitos-emprende-hoja2.jpg"], ["Hoja 3 · Pruébalos (imagen)", "crunchitos-emprende-hoja3.jpg"]] },
       { t: "Tabla de paquetes", d: "Versión horizontal para WhatsApp, sin precios internos.", f: [["Imagen", "crunchitos-tabla-paquetes.jpg"]] },
