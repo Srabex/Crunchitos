@@ -688,7 +688,7 @@ async function api(req, env, url) {
       D.prepare(`SELECT nombre, direccion, mapa, ciudad, CASE WHEN foto LIKE '/%' THEN foto WHEN foto <> '' THEN '/api/punto-foto/' || id || '?v=' || length(foto) ELSE '' END AS foto
         FROM puntos ORDER BY creado`).all()]);
     const precio = Math.max(0, ...aj.precios.map((p) => Number(p.valor) || 0));
-    return json({ whatsapp: aj.whatsapp, precio, minimo: aj.minimo || 10, agotados: aj.mostrarAgotados ? Object.keys(stock).filter((k) => stock[k] <= 0) : [], puntos: pts.results, ciudades: (await ciudades(D)).filter((c) => c.publica).map(({ id, nombre, whatsapp }) => ({ id, nombre, whatsapp })) }, 200, {
+    return json({ whatsapp: aj.whatsapp, precio, minimo: aj.minimo || 10, agotados: aj.mostrarAgotados ? Object.keys(stock).filter((k) => stock[k] <= 0) : [], puntos: pts.results, ciudades: (await ciudades(D)).filter((c) => c.publica || c.id === url.searchParams.get("ciudad")).map(({ id, nombre, whatsapp }) => ({ id, nombre, whatsapp })) }, 200, {
       "cache-control": "public, max-age=60",
     });
   }

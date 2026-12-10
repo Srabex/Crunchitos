@@ -2,8 +2,9 @@
 // y llama window.alCambiarCiudad(whatsapp, nombre). Guarda la elección en el cel.
 (function () {
   var K = "crunchitos-ciudad-pub", sel = "";
-  try { sel = localStorage.getItem(K) || ""; } catch (e) {}
-  fetch("/api/publico").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+  var pedida = (/[?&]ciudad=([\w-]+)/.exec(location.search) || [])[1] || "";
+  try { sel = pedida || localStorage.getItem(K) || ""; if (pedida) localStorage.setItem(K, pedida); } catch (e) { sel = pedida; }
+  fetch("/api/publico" + (sel ? "?ciudad=" + encodeURIComponent(sel) : "")).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     var cs = (d && d.ciudades) || [];
     if (!cs.length) return;
     if (!cs.some(function (c) { return c.id === sel; })) sel = cs[0].id;
@@ -16,7 +17,7 @@
         }).join("");
       });
       document.querySelectorAll("[data-wa-ciudad]").forEach(function (a) { a.href = "https://wa.me/" + c.whatsapp + "?text=" + encodeURIComponent(a.getAttribute("data-wa-ciudad")); });
-      if (window.alCambiarCiudad) window.alCambiarCiudad(c.whatsapp, c.nombre);
+      if (window.alCambiarCiudad) window.alCambiarCiudad(c.whatsapp, c.nombre, c.id);
     }
     document.addEventListener("click", function (e) {
       var b = e.target.closest("[data-cid]"); if (!b) return;

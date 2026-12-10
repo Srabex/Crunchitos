@@ -110,7 +110,7 @@ input:focus{outline:none;border-color:var(--amarillo)}
   <div class="elige-ciudad" hidden style="margin-top:16px"></div>
   <h2>1. Tu paquete</h2>
   <div class="paqs" id="paqs"></div>
-  <p class="nota-gana">Ganancia calculada con el precio sugerido al público de $55 por bolsa. Tú decides a cuánto vender.</p>
+  <p class="nota-gana" id="notagana">Ganancia calculada con el precio sugerido al público de $55 por bolsa. Tú decides a cuánto vender.</p>
 
   <h2>2. Tus sabores</h2>
   <div class="caja">
@@ -151,7 +151,13 @@ input:focus{outline:none;border-color:var(--amarillo)}
 <script>
 (function () {
   var WA = "526144050022";
-  window.alCambiarCiudad = function (w) { WA = w; pintar(); };
+  // Precios por ciudad (10 dic 2026): Guadalajara más barato porque allá hay más competencia (público sugerido $45).
+  var PRECIOS = {
+    chihuahua: { sugerido: 55, inicial: 1500, emprendedor: 3000, mayorista: 5000 },
+    guadalajara: { sugerido: 45, inicial: 1300, emprendedor: 2600, mayorista: 4400 }
+  };
+  var CIUDAD = "chihuahua";
+  window.alCambiarCiudad = function (w, nom, id) { WA = w; if (id && PRECIOS[id] && id !== CIUDAD) { CIUDAD = id; ponerPrecios(); } pintar(); };
 
   var SABORES = [
     ["jicama-limon", "Jícama", "limón y sal", "#5E9A2A"], ["jicama-chile", "Jícama", "con chile", "#D33A2A"],
@@ -161,7 +167,7 @@ input:focus{outline:none;border-color:var(--amarillo)}
     ["camote-adobado", "Camote", "adobado", "#C88A5F"], ["platano-natural", "Plátano", "natural", "#EEC14A"],
     ["platano-sal", "Plátano", "con sal", "#ECBE48"], ["platano-canela", "Plátano", "azúcar y canela", "#F2C54C"]
   ];
-  var SUGERIDO = 55; // precio sugerido al público por bolsa
+  var SUGERIDO = 55; // precio sugerido al público por bolsa (cambia con la ciudad, ver PRECIOS)
   var PAQ = [
     { id: "inicial", nombre: "Paquete Inicial", n: 36, precio: 1500, sub: "Para empezar" },
     { id: "emprendedor", nombre: "Paquete Emprendedor", n: 75, precio: 3000, sub: "El que más conviene", reco: 1 },
@@ -176,12 +182,21 @@ input:focus{outline:none;border-color:var(--amarillo)}
   var paq = function () { return PAQ.filter(function (p) { return p.id === st.paq; })[0] || PAQ[1]; };
   var total = function () { var t = 0; Object.keys(st.items).forEach(function (k) { t += st.items[k] || 0; }); return t; };
 
+  function ponerPrecios() {
+    var pr = PRECIOS[CIUDAD] || PRECIOS.chihuahua;
+    SUGERIDO = pr.sugerido; PAQ.forEach(function (p) { p.precio = pr[p.id]; });
+    pintarPaqs();
+    $("notagana").textContent = "Ganancia calculada con el precio sugerido al público de " + pesos(SUGERIDO) + " por bolsa. Tú decides a cuánto vender.";
+  }
+  function pintarPaqs() {
   $("paqs").innerHTML = PAQ.map(function (p) {
     return '<button type="button" class="paq" data-paq="' + p.id + '"><span class="n">' + p.n + "<small>BOLSAS</small></span>" +
       '<span class="t"><b>' + p.nombre + (p.reco ? '<span class="reco">RECOMENDADO</span>' : "") + "</b><span>" + p.sub + " · " + pesos(Math.round(p.precio / p.n * 100) / 100) + " c/u</span>" +
       '<span class="gana">💰 Ganas <strong>' + pesos(p.n * SUGERIDO - p.precio) + "</strong> <small>vendiendo a " + pesos(SUGERIDO) + "</small></span></span>" +
       '<span class="p">' + pesos(p.precio) + "</span></button>";
   }).join("");
+  }
+  pintarPaqs();
   $("sabores").innerHTML = SABORES.map(function (s) {
     return '<div class="sab" data-id="' + s[0] + '"><span class="pto" style="background:' + s[3] + '"></span><span class="nom">' + s[1] + " " + s[2] + "</span>" +
       '<span class="cnt"><button type="button" data-menos="' + s[0] + '" aria-label="Quitar ' + s[1] + " " + s[2] + '">−</button><output>0</output><button type="button" data-mas="' + s[0] + '" aria-label="Agregar ' + s[1] + " " + s[2] + '">+</button></span></div>';
