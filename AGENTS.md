@@ -123,3 +123,9 @@ Panel para Sebas, Paola (Pao, paolardzmq@gmail.com) y Víctor (victor.hernandez.
 ### Stickers de WhatsApp (10 dic 2026)
 - `diseno/stickers.html?s=0..15` (512×512 transparente; frases en la lista `S`) + `diseno/armar-stickers.py` (borde blanco, WebP <100 KB, PNG y `bandeja.png` 96×96). Salida en `diseno/stickers/`. 16: saludos, gracias, pedido confirmado, en camino, pago recibido, ¿cuántas bolsas?, pruébalos todos, se acabaron, y 4 navideños con gorro (quitar después del 6 de enero).
 - Ojo: en esos HTML no usar una variable global llamada `top` (es `window.top` y no se puede cambiar).
+
+### Precios por ciudad y material de Guadalajara (10 dic 2026)
+- **Guadalajara** (más competencia: allá dan 50 g a $35): paquetes Inicial 36/$1,300, Emprendedor 75/$2,600, Mayorista 130/$4,400, público sugerido **$45** (nos quedan >$10 por bolsa con costo $23.50). Chihuahua sigue en $1,500/$3,000/$5,000 y $55.
+- `/paquete`: objeto `PRECIOS` por id de ciudad; `alCambiarCiudad(w, nombre, id)` cambia precios, "Ganas $X" y la nota. `/kit/ciudad.js` acepta `?ciudad=<id>` (la elige y la guarda) y `/api/publico?ciudad=<id>` incluye esa ciudad aunque todavía no sea pública.
+- PDF Emprende por ciudad: `diseno/emprende-ciudad.js` (etiqueta 📍 CHIHUAHUA / GUADALAJARA; con `?c=gdl` cambia precios, pone el WhatsApp de GDL 33 1760 8242 en la línea de abajo del botón y agrega `?ciudad=guadalajara` a las ligas). `python3 diseno/armar-emprende-pdf.py gdl` → `crunchitos-emprende-gdl.pdf` (2 hojas, sin la de prueba $600). Los dos en Archivos.
+- **Guía del panel** para el equipo: `diseno/guia-panel.html` (2 hojas carta fijas, `.hoja` 816×1056) → `python3 diseno/armar-guia-panel.py` → `public/admin/docs/crunchitos-guia-panel.pdf`, en Archivos. Si cambian botones del panel, actualizarla.

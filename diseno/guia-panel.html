@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Guía del panel de Crunchitos</title>
+<!-- Guía para el equipo (Pao, 10 dic 2026). Se imprime a PDF carta con Chrome (sin degradados cónicos: así no sale rosa en Android).
+     Arma: python3 diseno/armar-guia-panel.py → public/admin/docs/crunchitos-guia-panel.pdf -->
+<style>
+@font-face{font-family:"Gochi Hand";src:url(../public/fonts/GochiHand.woff) format("woff")}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Medium.woff) format("woff");font-weight:500}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Bold.woff) format("woff");font-weight:700}
+@page{size:8.5in 11in;margin:0}
+*{box-sizing:border-box;margin:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Poppins,sans-serif;font-weight:500;color:#3B2216;font-size:13.5px;line-height:1.38;background:#FFF6E6}
+.hoja{width:816px;height:1056px;padding:30px 38px;overflow:hidden;position:relative;break-after:page;background:#FFF6E6}
+.hoja:last-child{break-after:auto}
+.top{background:#ECBE48;border-radius:26px;padding:22px 30px 20px;position:relative;overflow:hidden;margin-bottom:16px}
+.top .logo{height:44px;display:block}
+.top h1{font-family:"Gochi Hand";font-size:44px;line-height:1;margin-top:8px;color:#3B2216}
+.top p{font-size:14px;max-width:470px;margin-top:6px}
+.top .ch{position:absolute;bottom:-14px;width:112px}
+.top .a{right:128px;transform:rotate(-8deg)}.top .b{right:18px;transform:rotate(8deg)}
+.url{display:inline-block;background:#3B2216;color:#ECBE48;font-weight:700;letter-spacing:2px;border-radius:999px;padding:5px 16px 4px;margin-top:10px;font-size:14px}
+.paso{background:#fff;border:3px solid #EADBC0;border-radius:20px;padding:12px 18px 12px 74px;position:relative;margin-bottom:10px;break-inside:avoid}
+.paso .n{position:absolute;left:16px;top:14px;width:44px;height:44px;border-radius:50%;background:#ECBE48;box-shadow:0 3px 0 #9A6A25;font-family:"Gochi Hand";font-size:28px;line-height:46px;text-align:center}
+.paso h2{font-family:"Gochi Hand";font-size:26px;line-height:1.05;margin-bottom:6px}
+.paso h2 small{font-family:Poppins;font-size:12px;font-weight:700;letter-spacing:1.5px;color:#9A6A25;margin-left:6px;vertical-align:4px}
+ol{padding-left:20px}ol li{margin:3px 0}
+b.bt{display:inline-block;background:#3B2216;color:#FFF6E6;border-radius:8px;padding:0 7px;font-size:12.5px;line-height:1.6}
+b.tab{display:inline-block;background:#ECBE48;border-radius:8px;padding:0 7px;font-size:12.5px;line-height:1.6}
+.tip{margin-top:8px;background:#E4F4E8;color:#1E5E36;border-radius:12px;padding:7px 12px;font-size:12.5px}
+.ojo{margin-top:8px;background:#FDE6DF;color:#8E2A1C;border-radius:12px;padding:7px 12px;font-size:12.5px;font-weight:700}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dos .paso{margin-bottom:0}
+.sep{height:10px}
+.fin{background:#3B2216;color:#FFF6E6;border-radius:20px;padding:10px 22px;display:flex;align-items:center;gap:16px;break-inside:avoid}
+.fin img{width:56px}
+.fin h3{font-family:"Gochi Hand";font-size:28px;color:#ECBE48;line-height:1}
+.fin p{font-size:13px}
+.pie{text-align:center;font-size:11px;opacity:.7;margin-top:10px;letter-spacing:1px}
+.pie{position:absolute;left:0;right:0;bottom:16px}
+</style></head><body>
+<div class="hoja">
+<div class="top">
+  <img class="logo" src="../public/img/logo-tinta.svg" alt="Crunchitos">
+  <h1>Guía del panel</h1>
+  <p>Todo lo que necesitas para llevar inventario, ventas, consignas y dinero de Crunchitos desde tu cel.</p>
+  <span class="url">CRUNCHITOS.MX/ADMIN</span>
+  <img class="ch a" src="../public/img/crunchi/camote.webp" alt="">
+  <img class="ch b" src="../public/img/crunchi/jicama.webp" alt="">
+</div>
+
+<div class="dos">
+  <div class="paso"><div class="n">1</div><h2>Entrar</h2>
+    <ol><li>Abre <b>crunchitos.mx/admin</b>.</li><li>Pon tu correo: te llega un <b>código de 6 números</b>. Ponlo y listo, no hay contraseña.</li></ol>
+    <div class="tip">💡 En Chrome toca los 3 puntitos → <b>Instalar app</b> o <b>Agregar a pantalla principal</b> y te queda como app.</div>
+  </div>
+  <div class="paso"><div class="n">2</div><h2>Tu ciudad</h2>
+    <ol><li>Arriba sale una barra amarilla <b class="tab">Ciudad</b>.</li><li>Antes de registrar algo, revisa que esté en <b>tu ciudad</b>.</li></ol>
+    <div class="tip">💡 Así el inventario y el dinero de Guadalajara no se revuelven con los de Chihuahua.</div>
+  </div>
+</div>
+<div class="sep"></div>
+
+<div class="paso"><div class="n">3</div><h2>Cuando llega mercancía <small>INVENTARIO</small></h2>
+  <ol>
+    <li>Pestaña <b class="tab">Inventario</b> → botón <b class="bt">Llegó mercancía</b>.</li>
+    <li>Pon cuántas bolsas llegaron de <b>cada sabor</b> y el <b>costo por bolsa</b>.</li>
+    <li>En <b>"¿De dónde salió el dinero?"</b> elige: 💵 <b>Caja de Crunchitos</b> (y quién traía ese dinero o 🏦 Cuenta Crunchitos) o 💼 <b>Inversión</b> (quién lo puso de su bolsa).</li>
+    <li><b class="bt">Guardar entrada</b> ✅</li>
+  </ol>
+  <div class="tip">💡 Si un día el conteo no cuadra: <b class="tab">Inventario</b> → <b class="bt">Ajustar conteo</b>, pones lo que de verdad tienes y el sistema corrige la diferencia.</div>
+</div>
+
+<div class="paso"><div class="n">4</div><h2>Cuando vendes <small>VENDER</small></h2>
+  <ol>
+    <li>Pestaña <b class="tab">Vender</b> → arriba elige <b class="bt">Venta</b>.</li>
+    <li>Pon las bolsas de cada sabor, el <b>precio</b> y, si quieres, el nombre del cliente.</li>
+    <li><b class="bt">Guardar</b> ✅</li>
+  </ol>
+  <div class="tip">💡 ¿Te mandaron el pedido por WhatsApp? Cópialo y toca <b class="bt">Pegar pedido de WhatsApp</b>: se llena solo. Revísalo y guarda.</div>
+  <div class="tip">💡 ¿Regalaste una bolsa o te llevaste una? Usa <b class="bt">Me llevé / regalo</b>. ¿Se rompió o se echó a perder? Usa <b>Merma</b>.</div>
+</div>
+
+<p class="pie">CRUNCHITOS.MX · GUÍA DEL PANEL · 1 / 2</p>
+</div>
+<div class="hoja">
+<div class="paso"><div class="n">5</div><h2>Cuando dejas a consigna <small>TIENDITAS</small></h2>
+  <ol>
+    <li>Pestaña <b class="tab">Vender</b> → elige <b class="bt">Consigna</b>.</li>
+    <li>Nombre de la tienda. Si ya existe, sale como botón: <b>tócalo</b> para no escribirlo distinto.</li>
+    <li>Bolsas por sabor y el <b>precio acordado</b> con la tienda.</li>
+    <li><b class="bt">Guardar</b> → te sale el recibo: <b class="bt">Enviar recibo por WhatsApp</b> a la tienda, o <b class="bt">Que confirme aquí en mi cel</b> para que firme ahí mismo.</li>
+  </ol>
+</div>
+
+<div class="paso"><div class="n">6</div><h2>Cuando vas a cobrar a una tiendita <small>INVENTARIO</small></h2>
+  <div class="ojo">⚠️ Primero cuenta y cobra. DESPUÉS dejas lo nuevo (paso 5).</div>
+  <ol style="margin-top:8px">
+    <li>Pestaña <b class="tab">Inventario</b> → <b>En consigna</b> → la tienda → <b class="bt">Pasar a cobrar</b>.</li>
+    <li>Modo <b class="bt">Cuento lo que queda</b>: pon cuántas bolsas <b>siguen en la tienda</b> y el sistema calcula lo que se vendió.</li>
+    <li>Si regalaste muestras, ponlas en <b>"Muestra / regalo"</b>.</li>
+    <li>En <b>"¿Cuánto te pagó hoy?"</b> pon lo que te dio, o toca <b class="bt">Me pagó todo</b>.</li>
+    <li><b>"¿Cómo pagó?"</b>: efectivo o transferencia a la cuenta de Crunchitos. Si te mandan captura, súbela en <b>Comprobante 📎</b>.</li>
+    <li><b class="bt">Guardar pago</b> ✅</li>
+  </ol>
+  <div class="tip">💡 Para mandarle a la tienda su estado de cuenta: <b class="tab">Historial</b> → <b>Consigna</b> → <b>Mandar cuenta por WhatsApp</b> o <b>Compartir como imagen</b>.</div>
+</div>
+
+<div class="dos">
+  <div class="paso"><div class="n">7</div><h2>Apartados</h2>
+    <ol><li><b class="tab">Vender</b> → <b class="bt">Apartar</b>.</li><li>¿Para quién?, bolsas y precio. Si te dejó anticipo, ponlo ahí.</li><li>Cuando lo entregues: <b class="tab">Inventario</b> → Apartados → <b>Entregar como venta</b>.</li></ol>
+  </div>
+  <div class="paso"><div class="n">8</div><h2>Gastos</h2>
+    <ol><li>Pestaña <b class="tab">Inversión</b>.</li><li>Monto, tipo (envío, etiquetas, gasolina…), concepto y de dónde salió el dinero.</li><li><b class="bt">Guardar gasto</b> ✅</li></ol>
+  </div>
+</div>
+<div class="sep"></div>
+
+<div class="paso"><div class="n">9</div><h2>Si le pasas dinero a alguien o lo depositas <small>INICIO</small></h2>
+  <ol>
+    <li><b class="tab">Inicio</b> → "¿Quién tiene el dinero?" → <b class="bt">Entregué dinero a…</b></li>
+    <li>Quién entregó, a quién (una persona o 🏦 Cuenta Crunchitos si lo depositaste) y cuánto. Puedes subir el comprobante.</li>
+    <li><b class="bt">Guardar entrega</b> ✅ · En <b class="tab">Inicio</b> también ves lo vendido, la caja y lo que falta cobrar.</li>
+  </ol>
+</div>
+
+<div class="fin">
+  <img src="../public/img/crunchi/platano.webp" alt="">
+  <div><h3>¿Dudas?</h3><p>Manda captura de pantalla al grupo de Crunchitos y lo vemos. Entre más al día esté el panel, mejor sabemos cuánto llevamos y qué pedir a la fábrica. 🙌</p></div>
+</div>
+<p class="pie">CRUNCHITOS.MX · GUÍA DEL PANEL · 2 / 2 · USO INTERNO DEL EQUIPO</p>
+</div>
+</body></html>

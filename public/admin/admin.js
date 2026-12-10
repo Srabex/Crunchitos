@@ -149,6 +149,7 @@
       { t: "Cartel QR para tienditas", d: "Media carta, \"¡Pídelos aquí en caja!\" con precio a mano. Para el mostrador de cada punto de venta.", f: [["PDF para imprimir", "/kit/crunchitos-cartel-qr-tienda.pdf"], ["Imagen", "/kit/crunchitos-cartel-qr-tienda.png"]] }
     ] },
     { grupo: "Para emprendedores", items: [
+      { t: "Guía del panel (para el equipo)", d: "2 hojas: entrar, ciudad, llegó mercancía, vender, consigna, cobrar a tienditas, apartados, gastos y entregas de dinero.", f: [["PDF", "crunchitos-guia-panel.pdf"]] },
       { t: "PDF Emprende con Crunchitos · CHIHUAHUA", d: "3 hojas: paquetes ($1,500 / $3,000 / $5,000, público $55), beneficios y paquete de prueba (los 12 sabores por $600). Sin teléfono; las ligas se pueden picar.", f: [["PDF", "crunchitos-emprende.pdf"], ["Hoja 1 (imagen)", "crunchitos-emprende-hoja1.jpg"], ["Hoja 2 (imagen)", "crunchitos-emprende-hoja2.jpg"], ["Hoja 3 · Pruébalos (imagen)", "crunchitos-emprende-hoja3.jpg"]] },
       { t: "PDF Emprende con Crunchitos · GUADALAJARA", d: "2 hojas con precios de Guadalajara: $1,300 / $2,600 / $4,400, público $45. Trae el WhatsApp de Guadalajara 33 1760 8242 y las ligas abren /paquete ya con Guadalajara.", f: [["PDF", "crunchitos-emprende-gdl.pdf"], ["Hoja 1 (imagen)", "crunchitos-emprende-gdl-hoja1.jpg"], ["Hoja 2 (imagen)", "crunchitos-emprende-gdl-hoja2.jpg"]] },
       { t: "Tabla de paquetes", d: "Versión horizontal para WhatsApp, sin precios internos.", f: [["Imagen", "crunchitos-tabla-paquetes.jpg"]] },
