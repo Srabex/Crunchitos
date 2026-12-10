@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Crunchitos · Plan multisede</title>
+<!-- Plan multisede (10 dic 2026): un precio en todo México, bono de primera compra, un solo juego de documentos.
+     Interno del equipo. Arma: python3 diseno/armar-plan-multisede.py → public/admin/docs/crunchitos-plan-multisede.pdf
+     Hojas fijas .hoja 816×1056 (carta), sin degradados cónicos. -->
+<style>
+@font-face{font-family:"Gochi Hand";src:url(../public/fonts/GochiHand.woff) format("woff")}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Medium.woff) format("woff");font-weight:500}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Bold.woff) format("woff");font-weight:700}
+@page{size:8.5in 11in;margin:0}
+*{box-sizing:border-box;margin:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Poppins,sans-serif;font-weight:500;color:#3B2216;font-size:13px;line-height:1.4;background:#FFF6E6}
+.hoja{width:816px;height:1056px;padding:30px 38px;overflow:hidden;position:relative;break-after:page;background:#FFF6E6}
+.hoja:last-child{break-after:auto}
+.top{background:#ECBE48;border-radius:26px;padding:22px 30px 20px;position:relative;overflow:hidden;margin-bottom:16px}
+.top .logo{height:42px;display:block}
+.top h1{font-family:"Gochi Hand";font-size:46px;line-height:1;margin-top:8px}
+.top p{font-size:14px;max-width:390px;margin-top:6px}
+.top .ch{position:absolute;bottom:-12px;width:92px}
+.top .a{right:200px;transform:rotate(-8deg)}.top .b{right:110px;transform:rotate(6deg)}.top .c{right:20px;transform:rotate(10deg)}
+.tag{display:inline-block;background:#3B2216;color:#ECBE48;font-weight:700;letter-spacing:2px;border-radius:999px;padding:5px 16px 4px;margin-top:10px;font-size:12.5px}
+h2{font-family:"Gochi Hand";font-size:30px;line-height:1;margin:4px 0 8px}
+.lead{font-size:14px;margin-bottom:10px}
+.reglas4{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.r4{background:#fff;border:3px solid #EADBC0;border-radius:18px;padding:12px 14px 12px 64px;position:relative}
+.r4 .ic{position:absolute;left:12px;top:12px;width:40px;height:40px;border-radius:50%;background:#ECBE48;box-shadow:0 3px 0 #9A6A25;font-size:20px;line-height:40px;text-align:center}
+.r4 b{display:block;font-size:15px}
+.r4 span{font-size:12.5px}
+.caja{background:#fff;border:3px solid #EADBC0;border-radius:20px;padding:14px 18px;margin-bottom:14px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;border-radius:14px;overflow:hidden;border:2px solid #EADBC0;background:#fff}
+th{background:#3B2216;color:#FFF6E6;font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:9px 10px;text-align:left}
+td{padding:8px 10px;border-top:1px solid #F1E6D2;vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-weight:700}
+th.n{text-align:right}
+tr.nuevo td{background:#FFF8E3}
+tr.reco td{background:#FFF3CF}
+.verde{color:#1E7A3C}
+.nota{font-size:11.5px;opacity:.75;margin:6px 2px 10px}
+ul.li{padding-left:18px;margin:6px 0}
+ul.li li{margin:3px 0}
+.pill{display:inline-block;background:#ECBE48;border-radius:8px;padding:0 7px;font-weight:700}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.no{margin-top:6px;background:#FDE6DF;color:#8E2A1C;border-radius:12px;padding:8px 12px;font-size:12.5px}
+.si{background:#E4F4E8;color:#1E5E36;border-radius:12px;padding:8px 12px;font-size:12.5px}
+ol.num{list-style:none;padding:0;counter-reset:n}
+ol.num li{counter-increment:n;position:relative;padding:3px 0 3px 34px;margin:3px 0}
+ol.num li::before{content:counter(n);position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;background:#ECBE48;font-family:"Gochi Hand";font-size:16px;line-height:25px;text-align:center}
+.check{list-style:none;padding:0}
+.check li{position:relative;padding:3px 0 3px 30px;margin:2px 0}
+.check li::before{content:"";position:absolute;left:2px;top:6px;width:16px;height:16px;border:2.5px solid #3B2216;border-radius:5px;background:#fff}
+.pie{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:11px;opacity:.7;letter-spacing:1px}
+.org text{font-family:Poppins,sans-serif}
+</style></head><body>
+
+<!-- HOJA 1 -->
+<div class="hoja">
+<div class="top">
+  <img class="logo" src="../public/img/logo-tinta.svg" alt="Crunchitos">
+  <h1>Plan multisede</h1>
+  <p>Cómo vamos a crecer a varias ciudades sin confundirnos: un precio, un bono y un solo juego de documentos.</p>
+  <span class="tag">USO INTERNO · DIC 2026</span>
+  <img class="ch a" src="../public/img/crunchi/pepino.webp" alt="">
+  <img class="ch b" src="../public/img/crunchi/platano.webp" alt="">
+  <img class="ch c" src="../public/img/crunchi/camote.webp" alt="">
+</div>
+
+<h2>La regla de oro</h2>
+<p class="lead">Crunchitos maneja <b>un solo precio en todo México</b>. Cada sede gana distinto según lo que le cuesta la bolsa, y esa diferencia se usa en bonos y apoyos, <b>nunca en precios distintos</b>.</p>
+<div class="reglas4">
+  <div class="r4"><div class="ic">💲</div><b>Un precio</b><span>Los paquetes cuestan lo mismo en Chihuahua, Guadalajara, CDMX o donde sea.</span></div>
+  <div class="r4"><div class="ic">🎁</div><b>Un bono</b><span>El primer paquete de cada emprendedor trae bolsas de regalo, en todas las sedes.</span></div>
+  <div class="r4"><div class="ic">📄</div><b>Un documento</b><span>Un solo PDF y un solo material. Lo que cambia por sede vive en la página, no en los papeles.</span></div>
+  <div class="r4"><div class="ic">📲</div><b>Una plataforma</b><span>Cada sede lleva su inventario y su dinero en el mismo panel, separado por ciudad.</span></div>
+</div>
+
+<h2>Cómo se organiza</h2>
+<div class="caja" style="padding:8px 10px">
+<svg class="org" viewBox="0 0 760 490" style="display:block;margin:0 auto;height:340px" xmlns="http://www.w3.org/2000/svg" font-size="13">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9A6A25"/></marker></defs>
+  <g fill="none" stroke="#9A6A25" stroke-width="1.5">
+    <path d="M380 76V116" marker-end="url(#ar)"/><path d="M380 96H140V116" marker-end="url(#ar)"/><path d="M380 96H620V116" marker-end="url(#ar)"/>
+    <path d="M380 188V228" marker-end="url(#ar)"/><path d="M140 188V328" marker-end="url(#ar)"/><path d="M620 188V328" marker-end="url(#ar)"/>
+    <path d="M380 284V328" marker-end="url(#ar)"/><path d="M380 384V420" marker-end="url(#ar)"/>
+  </g>
+  <rect x="190" y="16" width="380" height="60" rx="12" fill="#3B2216"/>
+  <text x="380" y="41" text-anchor="middle" font-weight="700" fill="#ECBE48">Central Crunchitos · Sebas, Víctor y Pao</text>
+  <text x="380" y="60" text-anchor="middle" font-size="11.5" fill="#FFF6E6">Precios, marca, material, fábrica</text>
+  <rect x="32" y="116" width="216" height="72" rx="12" fill="#fff" stroke="#EADBC0" stroke-width="3"/>
+  <text x="140" y="140" text-anchor="middle" font-weight="700" fill="#3B2216">Chihuahua · Sebas</text>
+  <text x="140" y="158" text-anchor="middle" font-size="11.5" fill="#6B5040">Inventario y caja propios</text>
+  <text x="140" y="174" text-anchor="middle" font-size="11.5" fill="#6B5040">WhatsApp de la sede</text>
+  <rect x="272" y="116" width="216" height="72" rx="12" fill="#FFF3CF" stroke="#ECBE48" stroke-width="3"/>
+  <text x="380" y="140" text-anchor="middle" font-weight="700" fill="#3B2216">Guadalajara · Pao</text>
+  <text x="380" y="158" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9A6A25">Sede principal</text>
+  <text x="380" y="174" text-anchor="middle" font-size="11.5" fill="#6B5040">Inventario y caja propios</text>
+  <rect x="512" y="116" width="216" height="72" rx="12" fill="#fff" stroke="#EADBC0" stroke-width="3" stroke-dasharray="6 5"/>
+  <text x="620" y="140" text-anchor="middle" font-weight="700" fill="#3B2216">CDMX · por definir</text>
+  <text x="620" y="158" text-anchor="middle" font-size="11.5" fill="#6B5040">Hay gente interesada</text>
+  <text x="620" y="174" text-anchor="middle" font-size="11.5" fill="#6B5040">Se prende con responsable</text>
+  <rect x="240" y="228" width="280" height="56" rx="12" fill="#fff" stroke="#EADBC0" stroke-width="3"/>
+  <text x="380" y="252" text-anchor="middle" font-weight="700" fill="#3B2216">Tonalá · Distribuidor</text>
+  <text x="380" y="270" text-anchor="middle" font-size="11.5" fill="#6B5040">Dentro de Guadalajara · compra a $34</text>
+  <rect x="32" y="328" width="696" height="56" rx="12" fill="#E4F4E8" stroke="#B9DFC4" stroke-width="3"/>
+  <text x="380" y="352" text-anchor="middle" font-weight="700" fill="#1E5E36">Emprendedores (paquetes) y tienditas (consigna)</text>
+  <text x="380" y="370" text-anchor="middle" font-size="11.5" fill="#1E5E36">Le compran a la sede de su ciudad, con la misma lista y el mismo bono</text>
+  <rect x="230" y="420" width="300" height="56" rx="12" fill="#fff" stroke="#EADBC0" stroke-width="3"/>
+  <text x="380" y="444" text-anchor="middle" font-weight="700" fill="#3B2216">Cliente final</text>
+  <text x="380" y="462" text-anchor="middle" font-size="11.5" fill="#6B5040">Precio sugerido de $45 a $55</text>
+</svg>
+</div>
+<p class="pie">CRUNCHITOS.MX · PLAN MULTISEDE · 1 / 3</p>
+</div>
+
+<!-- HOJA 2 -->
+<div class="hoja">
+<h2>Precios únicos para todo México</h2>
+<p class="lead">La lista es la misma en todas las sedes. Se queda la actual y se agrega un nivel <b>Distribuidor</b> por volumen.</p>
+<table>
+  <tr><th>Nivel</th><th class="n">Bolsas</th><th class="n">Precio</th><th class="n">Le sale c/u</th><th>Para quién</th><th class="n">Nos queda c/u*</th></tr>
+  <tr><td><b>Paquete Inicial</b></td><td class="n">36</td><td class="n">$1,500</td><td class="n">$41.67</td><td>Quien empieza</td><td class="n verde">~$18</td></tr>
+  <tr class="reco"><td><b>Paquete Emprendedor</b></td><td class="n">75</td><td class="n">$3,000</td><td class="n">$40.00</td><td>El recomendado</td><td class="n verde">~$16.50</td></tr>
+  <tr><td><b>Paquete Mayorista</b></td><td class="n">130</td><td class="n">$5,000</td><td class="n">$38.46</td><td>Quien ya vende fuerte</td><td class="n verde">~$15</td></tr>
+  <tr class="nuevo"><td><b>Distribuidor</b> <span class="pill">NUEVO</span></td><td class="n">300+</td><td class="n">$10,200</td><td class="n">$34.00</td><td>Quien surte a otros en su zona (ej. Tonalá)</td><td class="n verde">~$10.50</td></tr>
+</table>
+<p class="nota">*Con costo de $23.50 por bolsa. Cada sede tiene su propio costo (flete, reempaque), así que su ganancia real cambia.</p>
+<ul class="li">
+  <li><b>Precio al público sugerido: de $45 a $55.</b> Cada emprendedor lo ajusta a su zona: en Guadalajara $45, en Chihuahua $55.</li>
+  <li><b>Consigna para tienditas:</b> precio acordado con cada tienda, nunca menos de $38 por bolsa. No se publica.</li>
+  <li><b>Envío:</b> el precio incluye la entrega dentro de la ciudad de la sede. Fuera de la ciudad, el envío se cobra aparte. Así nadie gana comprando en otra sede.</li>
+  <li><b>Distribuidor:</b> compra a $34, vende los paquetes a precio de lista y se queda la diferencia. Tiene zona asignada y una compra mínima (por definir).</li>
+</ul>
+
+<h2 style="margin-top:6px">Bono de primera compra</h2>
+<p class="lead">El primer paquete de cada emprendedor trae bolsas de regalo, <b>en todas las sedes por igual</b>. Una vez por persona (se controla por teléfono).</p>
+<table>
+  <tr><th>Paquete</th><th class="n">Paga</th><th class="n">Bolsas con bono</th><th class="n">Le sale c/u</th><th class="n">Gana a $45</th><th class="n">Gana a $55</th><th class="n">Nos queda c/u*</th></tr>
+  <tr><td><b>Inicial</b></td><td class="n">$1,500</td><td class="n">36 + 4 = 40</td><td class="n">$37.50</td><td class="n verde">$300</td><td class="n verde">$700</td><td class="n">~$14</td></tr>
+  <tr class="reco"><td><b>Emprendedor</b></td><td class="n">$3,000</td><td class="n">75 + 10 = 85</td><td class="n">$35.29</td><td class="n verde">$825</td><td class="n verde">$1,675</td><td class="n">~$11.80</td></tr>
+  <tr><td><b>Mayorista</b></td><td class="n">$5,000</td><td class="n">130 + 20 = 150</td><td class="n">$33.33</td><td class="n verde">$1,750</td><td class="n verde">$3,250</td><td class="n">~$9.80</td></tr>
+</table>
+<p class="nota">*Regalar una bolsa nos cuesta $23.50, no $40: por eso el bono sale más barato que bajar el precio.</p>
+
+<div class="dos" style="margin-top:2px">
+  <div class="caja" style="margin:0"><h2 style="font-size:24px">Con qué juega cada sede</h2>
+    <p style="font-size:12.5px">Si a una sede la bolsa le cuesta menos (por ejemplo, sin flete), esa ganancia extra la usa en apoyos que <b>no son precio</b>:</p>
+    <ul class="li" style="font-size:12.5px"><li>Muestras y degustaciones para tienditas nuevas</li><li>Envío gratis dentro de su ciudad</li><li>Pauta local en Facebook e Instagram</li><li>Cartel y material impreso</li></ul>
+  </div>
+  <div class="caja" style="margin:0"><h2 style="font-size:24px">Lo que nunca hace</h2>
+    <div class="no">✖ Bajar la lista de precios</div>
+    <div class="no">✖ Dar más bolsas de bono que las de la tabla</div>
+    <div class="no">✖ Inventar su propia promoción</div>
+    <div class="si" style="margin-top:8px">Una promoción nueva la decide la central y aplica en todas las sedes.</div>
+  </div>
+</div>
+<p class="pie">CRUNCHITOS.MX · PLAN MULTISEDE · 2 / 3</p>
+</div>
+
+<!-- HOJA 3 -->
+<div class="hoja">
+<h2>Un solo juego de documentos</h2>
+<p class="lead">Todos los papeles son nacionales: no dicen ciudad ni traen teléfono. Mandan a <b>crunchitos.mx</b>, donde la persona elige su ciudad y su mensaje le llega a la sede que le toca.</p>
+<table>
+  <tr><th>Documento</th><th>Para qué</th><th>Qué cambia</th></tr>
+  <tr><td><b>PDF Emprende con Crunchitos</b></td><td>Invitar emprendedores</td><td>Uno solo: lista única, bono y público de $45 a $55. Sustituye a los de Chihuahua y Guadalajara</td></tr>
+  <tr><td><b>Guía del panel</b></td><td>Que cada sede registre igual</td><td>Ya es general, sirve para todas</td></tr>
+  <tr><td><b>Material para vender</b> (crunchitos.mx/kit)</td><td>Fotos, estados, cartel QR</td><td>Sin cambios</td></tr>
+  <tr><td><b>Etiquetas</b></td><td>Las bolsas</td><td>Las nuevas sin teléfono, con crunchitos.mx. Las que ya hay se terminan de usar</td></tr>
+</table>
+<p class="nota">Lo único que cambia por sede (su WhatsApp, sus tienditas en "Dónde encontrar") vive en la página y se cambia desde el panel. Así nunca hay un papel viejo con el número equivocado.</p>
+
+<div class="dos" style="margin-top:6px">
+  <div class="caja" style="margin:0"><h2 style="font-size:24px">Plataforma: qué cambia</h2>
+    <ol class="num" style="font-size:12.3px">
+      <li><b>Paquetes:</b> una sola lista y "¿Es tu primer paquete?" con el bono.</li>
+      <li><b>Sedes en el panel:</b> Chihuahua, Guadalajara y CDMX. Tonalá va dentro de Guadalajara.</li>
+      <li><b>WhatsApp por sede:</b> la página pregunta la ciudad y manda el pedido a su sede.</li>
+      <li><b>Bono:</b> se registra como "Me llevé / regalo" con nota "Bono primera compra".</li>
+      <li><b>Distribuidor:</b> venta a $34 en su sede; panel propio cuando maneje inventario.</li>
+      <li><b>Reporte semanal</b> de cada sede al grupo.</li>
+    </ol>
+  </div>
+  <div class="caja" style="margin:0"><h2 style="font-size:24px">Responsable de sede</h2>
+    <table style="font-size:12px;margin-bottom:8px"><tr><th>Sede</th><th>Responsable</th></tr><tr><td>Guadalajara</td><td><b>Pao</b></td></tr><tr><td>Chihuahua</td><td><b>Sebas</b></td></tr><tr><td>CDMX</td><td>Por definir</td></tr></table>
+    <ul class="li" style="font-size:12.3px"><li>Contesta el WhatsApp y cierra paquetes</li><li>Registra mercancía el mismo día</li><li>Recluta emprendedores y tienditas</li><li>Deja y cobra consignas con la Guía</li><li>Manda reporte y qué pedir a la fábrica</li></ul>
+  </div>
+</div>
+
+<div class="dos" style="margin-top:12px">
+  <div class="caja" style="margin:0"><h2 style="font-size:24px">Reglas para no pisarnos</h2>
+    <ol class="num" style="font-size:12.3px">
+      <li>Nadie vende paquetes abajo de la lista.</li>
+      <li>Cada emprendedor le compra a la sede de su ciudad.</li>
+      <li>El bono es una vez por persona.</li>
+      <li>Promociones: las decide la central, para todas.</li>
+      <li>El distribuidor vende solo en su zona.</li>
+      <li>Todo se registra en el panel el mismo día.</li>
+    </ol>
+  </div>
+  <div class="caja" style="margin:0"><h2 style="font-size:24px">Siguientes pasos</h2>
+    <ul class="check" style="font-size:12.3px">
+      <li>La Central aprueba lista única y bono</li>
+      <li>Página de paquetes con una lista y el bono</li>
+      <li>PDF Emprende nacional (adiós CHH y GDL)</li>
+      <li>CDMX en el panel y su responsable</li>
+      <li>Tonalá: nivel Distribuidor, zona y mínimo</li>
+      <li>Costo real por bolsa en cada sede</li>
+      <li>Etiquetas nuevas sin teléfono</li>
+    </ul>
+  </div>
+</div>
+<p class="pie">CRUNCHITOS.MX · PLAN MULTISEDE · 3 / 3 · USO INTERNO</p>
+</div>
+</body></html>
