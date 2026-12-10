@@ -455,9 +455,11 @@
           '<label style="flex:1;margin:0;min-width:120px">¿A quién?' + selCobro("enta", "", true) + '</label>' +
           '<label style="flex:1;margin:0;min-width:100px">¿Cuánto?<input id="entmonto" inputmode="decimal" placeholder="$0"></label>' +
           '<label style="flex:2;margin:0;min-width:140px">Nota<input id="entnota" placeholder="Ej. cobro de la tortillería"></label></div>' +
+          '<label style="margin:8px 0 0">📎 Comprobante (opcional, foto o captura del depósito)<input type="file" id="entcomp" accept="image/*"></label>' +
           '<div class="fila" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn chico claro" id="enttodo"></button><button class="btn chico verde" id="entok">Guardar entrega</button></div></div>' : "") +
         ((D.entregas || []).length ? '<div style="margin-top:10px;font-size:13px;line-height:1.7">' + D.entregas.slice(0, 5).map(function (e) {
           return esc(fechaBonita(e.fecha)) + ": " + esc(nombrePersona(e.de)) + " → " + esc(nombrePersona(e.a)) + " <b>" + pesos(e.monto) + "</b>" + (e.nota ? " (" + esc(e.nota) + ")" : "") +
+            ' ' + ((D.entComp || []).indexOf(e.id) >= 0 ? '<button class="enlace" data-entver="' + e.id + '">📎 Ver comprobante</button>' : '<button class="enlace" data-entsubir="' + e.id + '">📎 Subir comprobante</button>') +
             ' <button class="enlace" data-borraent="' + e.id + '">Borrar</button>';
         }).join("<br>") + "</div>" : "") + "</div>" : "") +
       (deudas.length || (D.reembolsos || []).length ? '<div class="kpi" style="grid-column:1/-1"><span>💼 Inversión por recuperar (lo que puso cada quien de su bolsa)</span>' +
@@ -539,12 +541,40 @@
         if (de.value === a.value) { aviso("Quien entrega y quien recibe tienen que ser distintos", true); return; }
         if (ciudad === "todas" && variasCiudades()) { aviso("Elige primero la ciudad arriba", true); return; }
         b.disabled = true;
-        api("POST", "/entregas", { de: de.value, a: a.value, monto: monto, nota: document.getElementById("entnota").value, fecha: D.hoy }).then(function (r) {
+        var ci = document.getElementById("entcomp");
+        (ci && ci.files && ci.files[0] ? leerComprobante(ci) : Promise.resolve("")).then(function (img) {
+        return api("POST", "/entregas", { de: de.value, a: a.value, monto: monto, nota: document.getElementById("entnota").value, fecha: D.hoy, img: img || "" }); }).then(function (r) {
           b.disabled = false; if (!r.ok) { aviso(r.error || "No se pudo.", true); return; }
           aviso(nombrePersona(de.value) + " entregó " + pesos(monto) + " a " + nombrePersona(a.value)); cargar();
         });
       };
     })();
+    var entSubir = function (id) {
+      var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+      inp.onchange = function () {
+        aviso("Subiendo comprobante…");
+        leerComprobante(inp).then(function (img) {
+          if (!img) { aviso("No se pudo leer la imagen.", true); return; }
+          api("POST", "/entregas/" + id + "/comprobante", { img: img }).then(function (r) { if (!r.ok) { aviso(r.error || "No se pudo subir.", true); return; } aviso("Comprobante guardado"); cargar(); });
+        });
+      };
+      inp.click();
+    };
+    v.querySelectorAll("[data-entsubir]").forEach(function (b) { b.onclick = function () { entSubir(b.getAttribute("data-entsubir")); }; });
+    v.querySelectorAll("[data-entver]").forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute("data-entver");
+        api("GET", "/entregas/" + id + "/comprobante").then(function (r) {
+          if (!r.ok) { aviso(r.error || "No se pudo abrir.", true); return; }
+          var o = document.createElement("div");
+          o.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px";
+          o.innerHTML = '<img src="' + r.img + '" style="max-width:100%;max-height:80vh;border-radius:10px;background:#fff" alt="Comprobante"><div class="fila" style="gap:8px"><a class="btn chico claro" download="comprobante-entrega.jpg" href="' + r.img + '">Descargar</a><button class="btn chico claro" data-cambiar>Cambiar</button><button class="btn chico" data-cerrar>Cerrar</button></div>';
+          document.body.appendChild(o);
+          o.onclick = function (e) { if (e.target === o || e.target.hasAttribute("data-cerrar")) o.remove(); };
+          o.querySelector("[data-cambiar]").onclick = function () { o.remove(); entSubir(id); };
+        });
+      };
+    });
     v.querySelectorAll("[data-borraent]").forEach(function (b) {
       b.onclick = function () {
         if (b.getAttribute("data-ok") !== "1") { b.setAttribute("data-ok", "1"); b.textContent = "¿Seguro? Toca otra vez"; return; }

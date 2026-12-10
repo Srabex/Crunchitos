@@ -265,6 +265,11 @@ async function db(env) {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS comprobantes_ap (grupo TEXT PRIMARY KEY, img TEXT NOT NULL, quien TEXT NOT NULL DEFAULT '', creado INTEGER NOT NULL)").run();
     await env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_porllegar', '1')").run();
   }
+  // Comprobante de las entregas de dinero (ej. depósito de Sebas a la Cuenta Crunchitos), 9 dic 2026.
+  if (!(await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'mig_ent_comp'").first())) {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS comprobantes_en (entrega_id INTEGER PRIMARY KEY, img TEXT NOT NULL, quien TEXT NOT NULL DEFAULT '', creado INTEGER NOT NULL)").run();
+    await env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_ent_comp', '1')").run();
+  }
   // Quién pagó la mercancía (solo entradas): 'caja' o el correo de quien la pagó de su bolsa (inversión que se le debe).
   // Todo lo que llegó antes del 5 dic 2026 lo pagó Víctor (decisión de Sebas).
   if (!(await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'mig_entrada_pago'").first())) {
@@ -437,8 +442,10 @@ async function datos(D, yo) {
   const pts = await D.prepare("SELECT id, nombre, direccion, mapa, creado, ciudad, length(foto) AS tieneFoto FROM puntos ORDER BY creado").all();
   const eqC = await D.prepare("SELECT email, ciudad FROM equipo").all();
   const apc = await D.prepare("SELECT grupo FROM comprobantes_ap").all();
+  const enc = await D.prepare("SELECT entrega_id FROM comprobantes_en").all();
   return {
     apComp: apc.results.map((r) => r.grupo),
+    entComp: enc.results.map((r) => r.entrega_id),
     ciudades: await ciudades(D),
     miCiudad: await ciudadDe(D, {}, yo),
     ok: true,
@@ -776,8 +783,9 @@ async function api(req, env, url) {
     const de = body.de === CUENTA ? CUENTA : await cobroDe(D, { cobro: body.de }, yo), a = body.a === CUENTA ? CUENTA : await cobroDe(D, { cobro: body.a }, yo);
     if (de === a) return error("Quien entrega y quien recibe tienen que ser distintos.");
     const fecha = esFecha(body.fecha) ? body.fecha : hoyChihuahua();
-    await D.prepare("INSERT INTO entregas (de, a, monto, fecha, nota, quien, ciudad, creado) VALUES (?,?,?,?,?,?,?,?)")
-      .bind(de, a, monto, fecha, texto(body.nota, 200), yo, await ciudadDe(D, body, yo), Date.now()).run();
+    const r = await D.prepare("INSERT INTO entregas (de, a, monto, fecha, nota, quien, ciudad, creado) VALUES (?,?,?,?,?,?,?,?) RETURNING id")
+      .bind(de, a, monto, fecha, texto(body.nota, 200), yo, await ciudadDe(D, body, yo), Date.now()).first();
+    if (r && esImagen(body.img)) await D.prepare("INSERT OR REPLACE INTO comprobantes_en (entrega_id, img, quien, creado) VALUES (?,?,?,?)").bind(r.id, body.img, yo, Date.now()).run();
     return json({ ok: true });
   }
   if (ruta === "/reembolsos" && metodo === "POST") {
@@ -802,7 +810,17 @@ async function api(req, env, url) {
   }
   const mEntD = /^\/entregas\/(\d+)$/.exec(ruta);
   if (mEntD && metodo === "DELETE") {
-    await D.prepare("DELETE FROM entregas WHERE id = ?").bind(Number(mEntD[1])).run();
+    await D.batch([D.prepare("DELETE FROM entregas WHERE id = ?").bind(Number(mEntD[1])), D.prepare("DELETE FROM comprobantes_en WHERE entrega_id = ?").bind(Number(mEntD[1]))]);
+    return json({ ok: true });
+  }
+  const mEntC = /^\/entregas\/(\d+)\/comprobante$/.exec(ruta);
+  if (mEntC && metodo === "GET") {
+    const c = await D.prepare("SELECT img FROM comprobantes_en WHERE entrega_id = ?").bind(Number(mEntC[1])).first();
+    return c ? json({ ok: true, img: c.img }) : error("Esa entrega no tiene comprobante.", 404);
+  }
+  if (mEntC && metodo === "POST") {
+    if (!esImagen(body.img)) return error("La imagen no se pudo leer o pesa demasiado.");
+    await D.prepare("INSERT OR REPLACE INTO comprobantes_en (entrega_id, img, quien, creado) VALUES (?,?,?,?)").bind(Number(mEntC[1]), body.img, yo, Date.now()).run();
     return json({ ok: true });
   }
   if (ruta === "/ajuste" && metodo === "POST") return ajustarConteo(D, yo, body);
