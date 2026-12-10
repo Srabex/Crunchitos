@@ -118,6 +118,14 @@ footer a{opacity:.85}
 .precio-hero b{color:var(--amarillo);font-size:20px}
 .aviso-min{background:#fff;border-radius:20px;padding:14px 18px;margin:0 0 22px;font-size:16px;line-height:1.45;display:flex;gap:12px;align-items:center;box-shadow:0 2px 0 rgba(59,34,22,.08)}
 .aviso-min svg{flex:none;width:34px;height:34px}
+.opciones{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 22px}
+.opcion{background:#fff;border-radius:20px;padding:16px 18px;box-shadow:0 2px 0 rgba(59,34,22,.08);display:flex;flex-direction:column;gap:6px;border:3px solid transparent}
+.opcion.activa{border-color:#ECBE48}
+.opcion b{font-size:18px}
+.opcion p{margin:0;font-size:15px;line-height:1.4;flex:1}
+.opcion .btn{align-self:flex-start;margin-top:6px;padding:10px 18px;font-size:16px}
+.opcion .btn-claro{background:#FFF6E6;color:#3B2216;box-shadow:0 4px 0 #E6D3AE}
+@media (max-width:640px){.opciones{grid-template-columns:1fr}}
 .sabor .precio{font-weight:700;font-size:15px}
 .contador{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:auto}
 .contador button{width:44px;height:44px;border-radius:50%;border:0;background:var(--amarillo);color:var(--tinta);font:700 24px/1 Poppins,sans-serif;cursor:pointer;box-shadow:0 3px 0 var(--sombra);flex:none}
@@ -195,6 +203,10 @@ body.con-barra{padding-bottom:96px}
     <h2>Escoge tu sabor</h2>
     <p class="intro">Cuatro bases y doce sabores. El color de la etiqueta te dice cuál es: verde limón, rojo chile, naranja habanero… Arma tu surtido con los botones <b>+</b> y te lo llevamos.</p>
     <div class="aviso-min"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2216" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8" fill="#ECBE48"/><circle cx="17" cy="17.5" r="1.8" fill="#ECBE48"/></svg><span><b>¿No hay tienda cerca? Te los llevamos</b> a partir de <b><span data-minimo>10</span> bolsas surtidas</b>. Arma tu combinación y te mandamos por WhatsApp el precio y el costo del envío según tu colonia. ¿Quieres menos, o prefieres no pagar envío? Búscalos en una de nuestras <a href="#donde">tiendas</a>.</span></div>
+    <div class="opciones">
+      <div class="opcion" id="op-prueba"><b>🎁 Pruébalos todos</b><p>Una bolsa de cada sabor: los 12 en un solo pedido.</p><button type="button" class="btn btn-wa" id="b-prueba">Quiero los 12</button></div>
+      <div class="opcion"><b>📦 ¿Quieres vender?</b><p>Checa nuestros paquetes para emprendedores y cuánto ganas con cada uno.</p><a class="btn btn-claro" href="/paquete">Ver paquetes</a></div>
+    </div>
     <div class="elige-ciudad" hidden></div>
     <div class="filtros" role="group" aria-label="Filtrar sabores">
       <button class="filtro" data-base="todos" aria-pressed="true">Todos</button>
@@ -344,9 +356,23 @@ body.con-barra{padding-bottom:96px}
     document.getElementById("b-falta").textContent = falta > 0 ? "Te " + (falta === 1 ? "falta 1 bolsa" : "faltan " + falta + " bolsas") + " para el envío" : "¡Listo para enviar!";
     document.getElementById("b-prog").style.width = Math.min(100, n / MINIMO * 100) + "%";
     enviar.setAttribute("aria-disabled", String(falta > 0));
+    var prueba = esPrueba();
+    document.getElementById("op-prueba").classList.toggle("activa", prueba);
+    document.getElementById("b-prueba").textContent = prueba ? "✓ Ya están los 12" : "Quiero los 12";
+    if (prueba) { enviar.href = liga("Hola, vengo de crunchitos.mx 🙌 Quiero el paquete *Pruébalos todos* (una bolsa de cada sabor" + (n < SABORES.length ? ", " + n + " sabores disponibles" : ", los 12") + ")" + (CIUDADES.length > 1 ? " en " + nomCiudad() : "") + ".\n\n¿Me pasas el precio y el costo del envío?\nMi colonia es: "); return; }
     enviar.href = falta > 0 ? "#" : liga("Hola, vengo de crunchitos.mx 🙌 Quiero este pedido a domicilio" + (CIUDADES.length > 1 ? " en " + nomCiudad() : "") + ":\n" + lineas.join("\n") +
       "\n\nTotal: " + n + " bolsas. ¿Me pasas el precio y el costo del envío?\nMi colonia es: ");
   }
+  function disponibles() { return SABORES.filter(function (s) { var c = rejilla.querySelector('[data-id="' + s[0] + '"]'); return !c.classList.contains("agotado"); }); }
+  function esPrueba() {
+    var d = disponibles(); if (!d.length) return false;
+    return d.every(function (s) { return pedido[s[0]] === 1; }) && Object.keys(pedido).length === d.length;
+  }
+  document.getElementById("b-prueba").addEventListener("click", function () {
+    pedido = {}; disponibles().forEach(function (s) { pedido[s[0]] = 1; });
+    pintarPedido();
+    document.getElementById("rejilla").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   rejilla.addEventListener("click", function (e) {
     var b = e.target.closest("[data-mas],[data-menos]");
     if (!b) return;
