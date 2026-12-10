@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>¡Pruébalos todos! · Crunchitos</title>
+<!-- Promo "Pruébalos todos": los 12 sabores por $600 ($50 c/u). 1080x1350, captura a escala 1 (9 dic 2026). -->
+<style>
+@font-face{font-family:"Gochi Hand";src:url(../public/fonts/GochiHand.woff) format("woff")}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Regular.woff) format("woff");font-weight:400}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Medium.woff) format("woff");font-weight:500}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Bold.woff) format("woff");font-weight:700}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1350px;overflow:hidden}
+body{font-family:Poppins,sans-serif;color:#3B2216;background:#FFF6E6;position:relative}
+.top{height:470px;background:#ECBE48 repeating-conic-gradient(from 0deg at 50% 30%,rgba(255,246,230,.2) 0deg 8deg,rgba(255,246,230,0) 8deg 16deg);text-align:center;padding-top:34px}
+.logo{width:300px;filter:drop-shadow(0 5px 0 #9A6A25)}
+.h1{font-family:"Gochi Hand";font-size:118px;line-height:.95;color:#FFF6E6;margin-top:6px;
+  text-shadow:0 6px 0 #9A6A25,3px 6px 0 #9A6A25,-3px 6px 0 #9A6A25}
+.sub{font-weight:700;font-size:26px;letter-spacing:5px;margin-top:14px;text-transform:uppercase}
+.precio{position:absolute;left:50%;top:396px;transform:translateX(-50%) rotate(-2deg);background:#3B2216;color:#FFF6E6;border-radius:36px;padding:16px 48px 18px;text-align:center;box-shadow:0 8px 0 #9A6A25;white-space:nowrap}
+.precio .big{font-weight:700;font-size:88px;line-height:1;color:#ECBE48}
+.precio .big small{font-size:34px;color:#FFF6E6;font-weight:500;margin-left:10px}
+.precio .det{font-size:25px;font-weight:500;margin-top:4px}
+.precio .det b{color:#ECBE48}
+.grid{position:absolute;top:640px;left:34px;right:34px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.c{background:#fff;border-radius:26px;box-shadow:0 5px 0 #E6D3AE;padding:14px 12px 16px;text-align:center;border-top:10px solid var(--c)}
+.c img.cr{height:150px;width:auto;margin:-4px auto 0;display:block;filter:drop-shadow(0 4px 0 rgba(59,34,22,.12))}
+.c .n{font-family:"Gochi Hand";font-size:38px;line-height:1;margin-top:4px;color:var(--t)}
+.c .k{font-size:15px;font-weight:700;letter-spacing:1.5px;opacity:.6;margin-bottom:8px}
+.s{display:flex;align-items:center;gap:8px;text-align:left;margin-top:8px}
+.s img{width:44px;height:44px;border-radius:50%;flex:none;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.s span{font-size:18px;line-height:1.1;font-weight:500}
+.pie{position:absolute;left:34px;right:34px;bottom:30px;background:#3B2216;color:#FFF6E6;border-radius:28px;padding:20px 32px;display:flex;align-items:center;justify-content:space-between}
+.pie .q{font-family:"Gochi Hand";font-size:44px;line-height:1;color:#ECBE48}
+.pie .q small{display:block;font-family:Poppins;font-size:19px;color:#FFF6E6;margin-top:6px;font-weight:500}
+.wa{background:#1F9D55;color:#fff;font-weight:700;font-size:30px;padding:14px 28px;border-radius:40px;box-shadow:0 6px 0 #167A41;white-space:nowrap}
+.wa small{display:block;font-size:16px;font-weight:500;text-align:center;opacity:.9}
+</style>
+</head>
+<body>
+<div class="top">
+  <img class="logo" src="../public/img/logo.svg" alt="Crunchitos">
+  <div class="h1">¡Pruébalos todos!</div>
+  <div class="sub">Los 12 sabores</div>
+</div>
+<div class="precio">
+  <div class="big">$600<small>los 12</small></div>
+  <div class="det">Sale a <b>$50</b> cada bolsa</div>
+</div>
+
+<div class="grid">
+  <div class="c" style="--c:#D1A383;--t:#8A5A35">
+    <img class="cr" src="../public/img/crunchi/jicama.webp" alt="">
+    <div class="n">Jícama</div><div class="k">5 SABORES</div>
+    <div class="s"><img src="../public/img/etiquetas/jicama-limon.webp" alt=""><span>Limón y sal</span></div>
+    <div class="s"><img src="../public/img/etiquetas/jicama-chile.webp" alt=""><span>Con chile</span></div>
+    <div class="s"><img src="../public/img/etiquetas/jicama-habanero.webp" alt=""><span>Habanero y miel</span></div>
+    <div class="s"><img src="../public/img/etiquetas/jicama-esquite.webp" alt=""><span>Esquite</span></div>
+    <div class="s"><img src="../public/img/etiquetas/jicama-rancherito.webp" alt=""><span>Rancherito</span></div>
+  </div>
+  <div class="c" style="--c:#91B25B;--t:#4F7A2A">
+    <img class="cr" src="../public/img/crunchi/pepino.webp" alt="">
+    <div class="n">Pepino</div><div class="k">2 SABORES</div>
+    <div class="s"><img src="../public/img/etiquetas/pepino-limon.webp" alt=""><span>Limón y sal</span></div>
+    <div class="s"><img src="../public/img/etiquetas/pepino-adobado.webp" alt=""><span>Adobado</span></div>
+  </div>
+  <div class="c" style="--c:#C88A5F;--t:#9A5A2E">
+    <img class="cr" src="../public/img/crunchi/camote.webp" alt="">
+    <div class="n">Camote</div><div class="k">2 SABORES</div>
+    <div class="s"><img src="../public/img/etiquetas/camote-limon.webp" alt=""><span>Limón y sal</span></div>
+    <div class="s"><img src="../public/img/etiquetas/camote-adobado.webp" alt=""><span>Adobado</span></div>
+  </div>
+  <div class="c" style="--c:#ECBE48;--t:#A0740F">
+    <img class="cr" src="../public/img/crunchi/platano.webp" alt="">
+    <div class="n">Plátano</div><div class="k">3 SABORES</div>
+    <div class="s"><img src="../public/img/etiquetas/platano-natural.webp" alt=""><span>Natural</span></div>
+    <div class="s"><img src="../public/img/etiquetas/platano-sal.webp" alt=""><span>Con sal</span></div>
+    <div class="s"><img src="../public/img/etiquetas/platano-canela.webp" alt=""><span>Azúcar y canela</span></div>
+  </div>
+</div>
+
+<div class="pie">
+  <div class="q">¿Cuál será tu favorito?<small>Snacks deshidratados · crunchitos.mx</small></div>
+  <div class="wa">614 405 0022<small>Pídelos por WhatsApp</small></div>
+</div>
+</body>
+</html>
