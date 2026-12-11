@@ -1,0 +1,61 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<!-- Propuesta de nombre nuevo (10 dic 2026). Captura 1600x1000. -->
+<style>
+@font-face{font-family:"Bubblegum Sans";src:url(../public/fonts/BubblegumSans.woff)}
+@font-face{font-family:"Gochi Hand";src:url(../public/fonts/GochiHand.woff)}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Bold.woff);font-weight:700}
+@font-face{font-family:"Poppins";src:url(../public/fonts/Poppins-Medium.woff);font-weight:500}
+*{box-sizing:border-box;margin:0}
+body{width:1600px;height:1000px;background:#3B2216;font-family:Poppins;color:#FFF6E6;display:flex;overflow:hidden}
+.izq{width:760px;padding:70px 60px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 50% 35%,#5a3522,#3B2216 70%)}
+.logo{position:relative;font-family:"Bubblegum Sans";font-size:150px;line-height:1;color:#ECBE48;letter-spacing:2px;
+ text-shadow:0 8px 0 #9A6A25,0 14px 22px rgba(0,0,0,.45)}
+.rayos{position:absolute;left:50%;top:-38px;transform:translateX(-50%);width:200px;height:50px}
+.sub{font-weight:700;letter-spacing:9px;font-size:24px;margin-top:22px;color:#FFF6E6}
+.son{font-family:"Gochi Hand";font-size:44px;color:#ECBE48;margin-top:36px}
+.crew{display:flex;gap:6px;margin-top:18px;align-items:flex-end}
+.crew img{width:148px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.4))}
+.crew img:nth-child(2){transform:rotate(6deg) translateY(-10px)}
+.crew img:nth-child(3){transform:rotate(-5deg)}
+.crew img:nth-child(4){transform:rotate(4deg) translateY(-8px)}
+.sonido{margin-top:34px;font-family:"Bubblegum Sans";font-size:40px;background:#1F9D55;padding:10px 34px;border-radius:40px;color:#FFF6E6}
+.der{flex:1;position:relative;background:#2a170e}
+.bolsa{position:absolute;left:0;top:-100px;width:840px;height:1120px;background:url(../public/img/bolsas/jicama-limon.webp) center/cover}
+.eti{position:absolute;left:calc(306px*1.4 - 158px);top:calc(398px*1.4 - 100px - 158px);width:316px;height:316px;border-radius:50%;
+ background:#CFA481;border:5px solid #FFF6E6;box-shadow:0 3px 8px rgba(0,0,0,.25);overflow:hidden;text-align:center;color:#FFF6E6}
+.eti .n{font-family:"Bubblegum Sans";font-size:62px;margin-top:40px;text-shadow:0 3px 0 #9A6A25;position:relative}
+.eti .n svg{position:absolute;left:50%;top:-18px;transform:translateX(-50%)}
+.eti .s{font-size:12px;font-weight:700;letter-spacing:2.5px;margin-top:-2px}
+.eti .sab{position:absolute;left:30px;top:142px;text-align:left}
+.eti .sab b{font-family:"Gochi Hand";font-weight:400;font-size:36px;color:#3B2216;display:block}
+.eti .sab i{font-style:normal;font-size:15px;font-weight:700;background:#1F9D55;padding:4px 12px;border-radius:14px;display:inline-block}
+.eti .cr{position:absolute;right:30px;top:124px;width:112px}
+.eti .bur{position:absolute;left:40px;top:222px;font-family:"Gochi Hand";font-size:17px;color:#3B2216;background:#FFF6E6;border-radius:12px;padding:1px 8px}
+.eti .pie{position:absolute;bottom:0;left:0;right:0;height:52px;background:#b98d66}
+</style></head><body>
+<div class="izq">
+  <div class="logo"><svg class="rayos" viewBox="0 0 200 50"><g stroke="#FFF6E6" stroke-width="9" stroke-linecap="round"><path d="M30 44 L16 18"/><path d="M78 36 L74 6"/><path d="M122 36 L126 6"/><path d="M170 44 L184 18"/></g></svg>Chitiris</div>
+  <div class="sub">SNACKS DESHIDRATADOS</div>
+  <div class="son">ellos son los Chitiris</div>
+  <div class="crew"><img src="../public/img/crunchi/jicama.webp"><img src="../public/img/crunchi/pepino.webp"><img src="../public/img/crunchi/camote.webp"><img src="../public/img/crunchi/platano.webp"></div>
+  <div class="sonido">¡chi-ti-ri, chi-ti-ri!</div>
+</div>
+<div class="der">
+  <div class="bolsa"></div>
+  <div class="eti">
+    <div class="n"><svg width="90" height="22" viewBox="0 0 200 50"><g stroke="#FFF6E6" stroke-width="10" stroke-linecap="round"><path d="M30 44 L16 18"/><path d="M78 36 L74 6"/><path d="M122 36 L126 6"/><path d="M170 44 L184 18"/></g></svg>Chitiris</div>
+    <div class="s">SNACKS DESHIDRATADOS</div>
+    <div class="sab"><b>Jícama</b><i>limón y sal</i></div>
+    <div class="bur">¡chitiri!</div>
+    <img class="cr" src="../public/img/crunchi/jicama.webp">
+    <div class="pie"></div>
+  </div>
+</div>
+<script>
+const k=(new URLSearchParams(location.search).get('n')||'K'); const P=new URLSearchParams(location.search); const n=P.get('nom')||k+'riukitos', p=P.get('per')||k+'riukis', o=P.get('son')||k.toLowerCase()+'riuk';
+document.querySelectorAll('.logo,.eti .n').forEach(e=>e.lastChild.textContent=n);
+document.querySelector('.son').textContent='ellos son los '+p;
+document.querySelector('.sonido').textContent='¡'+o+', '+o+'!';
+document.querySelector('.bur').textContent='¡'+o+'!';
+</script></body></html>
