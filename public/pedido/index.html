@@ -101,7 +101,11 @@ input:focus{outline:none;border-color:var(--amarillo)}
       <div><label for="cli">Cliente</label><input type="text" id="cli" placeholder="Nombre"></div>
       <div><label for="tel">Teléfono (opcional)</label><input type="tel" id="tel" inputmode="tel" placeholder="614…"></div>
     </div>
-    <div class="sabores" id="sabores" style="margin-top:12px"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button type="button" class="btn amarillo ancho" id="todos">➕ 1 de cada sabor</button>
+      <button type="button" class="btn claro" id="cero" hidden>Borrar</button>
+    </div>
+    <div class="sabores" id="sabores" style="margin-top:10px"></div>
     <div style="margin-top:12px"><label for="nota">Nota (opcional)</label><input type="text" id="nota" placeholder="Ej. entregar el viernes"></div>
     <p id="msg" class="vacio" style="color:#B3261E;margin-top:8px" hidden></p>
     <div style="display:flex;gap:10px;margin-top:12px">
@@ -176,11 +180,18 @@ input:focus{outline:none;border-color:var(--amarillo)}
     if (!form[id]) delete form[id];
     pintarForm();
   });
+  // "Uno de cada sabor": cada toque suma 1 bolsa a todos los sabores (11 dic 2026, Sebas)
+  $("todos").onclick = function () { SABORES.forEach(function (s) { form[s[0]] = (form[s[0]] || 0) + 1; }); pintarForm(); };
+  $("cero").onclick = function () { form = {}; pintarForm(); };
   function pintarForm() {
     document.querySelectorAll(".sab").forEach(function (r) {
       var id = r.getAttribute("data-id"), n = form[id] || 0;
       r.querySelector("output").textContent = n; r.querySelector('[data-d="-1"]').disabled = !n; r.classList.toggle("con", n > 0);
     });
+    var c = SABORES.map(function (s) { return form[s[0]] || 0; }), parejo = c.every(function (x) { return x === c[0]; }) ? c[0] : 0;
+    var tot = c.reduce(function (a, b) { return a + b; }, 0);
+    $("todos").textContent = parejo ? "✓ " + parejo + " de cada uno · ➕1" : (tot ? "➕ 1 más de cada sabor" : "➕ 1 de cada sabor");
+    $("cero").hidden = !tot;
   }
   function limpiar() {
     form = {}; editando = null; $("ayuda").hidden = true; $("cli").value = ""; $("tel").value = ""; $("nota").value = "";
