@@ -153,7 +153,7 @@ input:focus{outline:none;border-color:var(--amarillo)}
   var WA = "526144050022";
   // Precios por ciudad (10 dic 2026): Guadalajara más barato porque allá hay más competencia (público sugerido $45).
   var PRECIOS = {
-    chihuahua: { sugerido: 55, inicial: 1500, emprendedor: 3000, mayorista: 5000 }
+    chihuahua: { sugerido: 55, prueba: 600, inicial: 1500, emprendedor: 3000, mayorista: 5000 }
     // guadalajara: { sugerido: 45, inicial: 1300, emprendedor: 2600, mayorista: 4400 }  ← oculto 10 dic 2026 (plan multisede: un solo precio)
   };
   var CIUDAD = "chihuahua";
@@ -169,6 +169,7 @@ input:focus{outline:none;border-color:var(--amarillo)}
   ];
   var SUGERIDO = 55; // precio sugerido al público por bolsa (cambia con la ciudad, ver PRECIOS)
   var PAQ = [
+    { id: "prueba", nombre: "Paquete de prueba", n: 12, precio: 600, sub: "Los 12 sabores, uno de cada uno", fijo: 1 }, // 11 dic 2026, Sebas
     { id: "inicial", nombre: "Paquete Inicial", n: 36, precio: 1500, sub: "Para empezar" },
     { id: "emprendedor", nombre: "Paquete Emprendedor", n: 75, precio: 3000, sub: "El que más conviene", reco: 1 },
     { id: "mayorista", nombre: "Paquete Mayorista", n: 130, precio: 5000, sub: "Mejor precio por bolsa" }
@@ -179,12 +180,12 @@ input:focus{outline:none;border-color:var(--amarillo)}
   var guardar = function () { try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {} };
   var $ = function (id) { return document.getElementById(id); };
   var pesos = function (n) { return "$" + n.toLocaleString("es-MX"); };
-  var paq = function () { return PAQ.filter(function (p) { return p.id === st.paq; })[0] || PAQ[1]; };
+  var paq = function () { return PAQ.filter(function (p) { return p.id === st.paq; })[0] || PAQ[2]; };
   var total = function () { var t = 0; Object.keys(st.items).forEach(function (k) { t += st.items[k] || 0; }); return t; };
 
   function ponerPrecios() {
     var pr = PRECIOS[CIUDAD] || PRECIOS.chihuahua;
-    SUGERIDO = pr.sugerido; PAQ.forEach(function (p) { p.precio = pr[p.id]; });
+    SUGERIDO = pr.sugerido; PAQ.forEach(function (p) { if (pr[p.id]) p.precio = pr[p.id]; });
     pintarPaqs();
     $("notagana").textContent = "Ganancia calculada con el precio sugerido al público de " + pesos(SUGERIDO) + " por bolsa. Tú decides a cuánto vender.";
   }
@@ -192,7 +193,8 @@ input:focus{outline:none;border-color:var(--amarillo)}
   $("paqs").innerHTML = PAQ.map(function (p) {
     return '<button type="button" class="paq" data-paq="' + p.id + '"><span class="n">' + p.n + "<small>BOLSAS</small></span>" +
       '<span class="t"><b>' + p.nombre + (p.reco ? '<span class="reco">RECOMENDADO</span>' : "") + "</b><span>" + p.sub + " · " + pesos(Math.round(p.precio / p.n * 100) / 100) + " c/u</span>" +
-      '<span class="gana">💰 Ganas <strong>' + pesos(p.n * SUGERIDO - p.precio) + "</strong> <small>vendiendo a " + pesos(SUGERIDO) + "</small></span></span>" +
+      (p.fijo ? '<span class="gana">🎁 Pruébalos todos antes de pedir más</span></span>' :
+      '<span class="gana">💰 Ganas <strong>' + pesos(p.n * SUGERIDO - p.precio) + "</strong> <small>vendiendo a " + pesos(SUGERIDO) + "</small></span></span>") +
       '<span class="p">' + pesos(p.precio) + "</span></button>";
   }).join("");
   }
@@ -202,7 +204,9 @@ input:focus{outline:none;border-color:var(--amarillo)}
       '<span class="cnt"><button type="button" data-menos="' + s[0] + '" aria-label="Quitar ' + s[1] + " " + s[2] + '">−</button><output>0</output><button type="button" data-mas="' + s[0] + '" aria-label="Agregar ' + s[1] + " " + s[2] + '">+</button></span></div>';
   }).join("");
 
-  $("paqs").onclick = function (e) { var b = e.target.closest("[data-paq]"); if (!b) return; st.paq = b.getAttribute("data-paq"); recortar(); guardar(); pintar(); };
+  $("paqs").onclick = function (e) { var b = e.target.closest("[data-paq]"); if (!b) return; st.paq = b.getAttribute("data-paq"); if (paq().fijo) unoDeCada(); else recortar(); guardar(); pintar(); };
+  function unoDeCada() { st.sorpresa = false; st.items = {}; SABORES.forEach(function (s) { st.items[s[0]] = 1; }); }
+  if (paq().fijo) unoDeCada();
   $("sabores").onclick = function (e) {
     var b = e.target.closest("button"); if (!b) return;
     var id = b.getAttribute("data-mas") || b.getAttribute("data-menos");
@@ -234,16 +238,17 @@ input:focus{outline:none;border-color:var(--amarillo)}
     document.querySelectorAll("[data-pago]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-pago") === st.pago)); });
     $("sorpresa").setAttribute("aria-pressed", String(st.sorpresa));
     $("armar").hidden = st.sorpresa; $("txtsorpresa").hidden = !st.sorpresa;
+    $("parejo").closest(".opc").hidden = !!p.fijo; // en el de prueba ya va 1 de cada sabor
     var c = $("cuenta"); c.className = "cuenta" + (t === p.n ? " ok" : "");
-    c.innerHTML = '<div style="flex:1"><div>' + (t === p.n ? "¡Completo! ✅" : "Llevas <b>" + t + "</b> de " + p.n + " bolsas") + '</div><div class="barrita"><i style="width:' + Math.min(100, t / p.n * 100) + '%"></i></div></div>';
+    c.innerHTML = '<div style="flex:1"><div>' + (p.fijo && t === p.n ? "¡Listo! Va 1 bolsa de cada sabor ✅" : t === p.n ? "¡Completo! ✅" : "Llevas <b>" + t + "</b> de " + p.n + " bolsas") + '</div><div class="barrita"><i style="width:' + Math.min(100, t / p.n * 100) + '%"></i></div></div>';
     document.querySelectorAll(".sab").forEach(function (r) {
       var id = r.getAttribute("data-id"), n = st.items[id] || 0;
       r.querySelector("output").textContent = n; r.classList.toggle("con", n > 0);
-      r.querySelector("[data-menos]").disabled = !n; r.querySelector("[data-mas]").disabled = t >= p.n;
+      r.querySelector("[data-menos]").disabled = !n || !!p.fijo; r.querySelector("[data-mas]").disabled = t >= p.n || !!p.fijo;
     });
     var f = falta(), e = $("enviar");
     e.setAttribute("aria-disabled", String(!!f));
-    e.textContent = f ? "Pedir mi paquete" : "Pedir " + p.nombre.replace("Paquete ", "") + " · " + pesos(p.precio);
+    e.textContent = f ? "Pedir mi paquete" : (p.fijo ? "Pedir los 12 sabores" : "Pedir " + p.nombre.replace("Paquete ", "")) + " · " + pesos(p.precio);
     e.href = f ? "#" : "https://wa.me/" + WA + "?text=" + encodeURIComponent(mensaje());
     if (!f) $("msg").hidden = true;
   }
