@@ -25,7 +25,7 @@ body{font-family:Poppins,sans-serif;color:#3B2216;text-align:center;position:rel
 <div id="x"></div>
 <script>
 var P={"jicama-limon":["Jícama","limón y sal"],"jicama-chile":["Jícama","con chile"],"jicama-habanero":["Jícama","habanero y miel"],"jicama-esquite":["Jícama","esquite"],"jicama-rancherito":["Jícama","rancherito"],"pepino-limon":["Pepino","limón y sal"],"pepino-adobado":["Pepino","adobado"],"camote-limon":["Camote","limón y sal"],"camote-adobado":["Camote","adobado"],"platano-natural":["Plátano","natural"],"platano-sal":["Plátano","con sal"],"platano-canela":["Plátano","azúcar y canela"]};
-var Q={inicial:["Paquete Inicial",36],emprendedor:["Paquete Emprendedor",75],mayorista:["Paquete Mayorista",130]};
+var Q={prueba:["Pruébalos todos",12],inicial:["Paquete Inicial",36],emprendedor:["Paquete Emprendedor",75],mayorista:["Paquete Mayorista",130]};
 var u=new URLSearchParams(location.search),s=u.get("s"),p=u.get("p"),x=document.getElementById("x");
 if(s){x.innerHTML='<img class="foto" src="../public/img/bolsas/'+s+'.webp"><div class="nom">'+P[s][0]+' <small>'+P[s][1]+'</small></div>';}
 else{var q=Q[p];x.innerHTML='<div class="pq"><div class="t">'+q[0]+'</div><div class="n">'+q[1]+'</div><div class="b">bolsas</div><div class="s">Tú eliges los sabores · Para vender en tu negocio, oficina o con tus conocidos</div><div class="crs"><img src="../public/img/crunchi/jicama.webp"><img src="../public/img/crunchi/pepino.webp"><img src="../public/img/crunchi/camote.webp"><img src="../public/img/crunchi/platano.webp"></div></div>';}
