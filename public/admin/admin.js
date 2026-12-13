@@ -595,7 +595,7 @@
         sabores: sabores.slice(0, 5).map(function (id) { var p = D.productos.find(function (x) { return x.id === id; }) || {}; return [nombreProd(id), porSabor[id], p.color]; }),
         gastosCat: cats.map(function (c) { return [CAT[c] || c, porCat[c]]; }),
         quien: Object.keys(porPersona).map(function (q) { return [nombrePersona(q), porPersona[q].b, porPersona[q].d]; }),
-        debe: deudas.map(function (k) { return [nombrePersona(k), debe[k]]; }),
+        debe: deudas.map(function (k) { var x = INV.per[k] || {}; return [nombrePersona(k), debe[k], x.merc || 0, x.gastos || 0, x.regresado || 0]; }),
         tiene: tieneK.length > 1 ? tieneK.map(function (k) { return [nombrePersona(k), tiene[k] || 0]; }) : [],
         bajos: bajos.map(function (p) { return p.nombre_base + " " + p.sabor + " (" + st[p.id] + ")"; })
       }, this);
@@ -1358,7 +1358,19 @@
       ["Lo que más se vende", r.sabores.map(function (x) { return [x[0], "", x[1] + (x[1] === 1 ? " bolsa" : " bolsas"), x[2]]; })],
       ["Gastos", r.gastosCat.map(function (x) { return [x[0], "", pesos(x[1])]; })],
       ["Quién vendió", r.quien.map(function (x) { return [x[0], x[1] + (x[1] === 1 ? " bolsa" : " bolsas"), pesos(x[2])]; })]];
-    if (r.debe.length) secciones.push(["Inversión por recuperar", r.debe.map(function (x) { return [x[0], "", pesos(x[1])]; })]);
+    if (r.debe.length) {
+      // Lo que se le debe a cada quien (puso de su bolsa), con desglose. Es acumulado, no solo del periodo.
+      var filasDebe = [], totDebe = 0;
+      r.debe.forEach(function (x) {
+        totDebe += x[1];
+        filasDebe.push([x[0], "", pesos(x[1])]);
+        if (x[2]) filasDebe.push(["   Mercancía que pagó", "", pesos(x[2]), null, 1]);
+        if (x[3]) filasDebe.push(["   Gastos que pagó de su bolsa", "", pesos(x[3]), null, 1]);
+        if (x[4]) filasDebe.push(["   Ya se le regresó", "", "−" + pesos(x[4]), null, 1]);
+      });
+      if (r.debe.length > 1) filasDebe.push(["Total que debemos", "", pesos(totDebe)]);
+      secciones.push(["Lo que debemos (pusieron de su bolsa)", filasDebe]);
+    }
     secciones = secciones.filter(function (s) { return s[1].length; });
     var H = 300 + 2 * 150 + 3 * 150 + 40;
     secciones.forEach(function (s) { H += 80 + s[1].length * lin + 20; });
@@ -1398,9 +1410,9 @@
           if (i) { g.fillStyle = "#F1E4CB"; g.fillRect(70, y + i * lin, W - 140, 2); }
           var x0 = 70;
           if (row[3]) { g.fillStyle = row[3]; g.beginPath(); g.arc(84, cy - 9, 11, 0, 7); g.fill(); x0 = 106; }
-          g.fillStyle = "#3B2216"; g.textAlign = "left"; g.font = "500 27px Poppins, sans-serif"; g.fillText(row[0], x0, cy);
+          g.fillStyle = row[4] ? "#9A6A25" : "#3B2216"; g.textAlign = "left"; g.font = (row[4] ? "500 24px" : "500 27px") + " Poppins, sans-serif"; g.fillText(row[0], x0, cy);
           g.textAlign = "right"; g.font = "500 25px Poppins, sans-serif"; g.fillStyle = "#9A6A25"; if (row[1]) g.fillText(row[1], 780, cy);
-          g.fillStyle = "#3B2216"; g.font = "700 27px Poppins, sans-serif"; g.fillText(row[2], W - 70, cy);
+          g.fillStyle = row[4] ? "#9A6A25" : "#3B2216"; g.font = (row[4] ? "500 24px" : "700 27px") + " Poppins, sans-serif"; g.fillText(row[2], W - 70, cy);
         });
         y += s[1].length * lin + 36;
       });
