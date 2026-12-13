@@ -101,6 +101,12 @@ h2{font-family:"Bubblegum Sans",sans-serif;font-weight:400;font-size:clamp(36px,
 .punto h3{margin:0;font-size:19px}
 .punto p{margin:0;font-size:15px;opacity:.85}
 .punto .btn{margin-top:10px;align-self:flex-start;min-height:46px;padding:10px 20px;font-size:16px}
+.sedes{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:22px 0 18px}
+.sede{background:var(--tinta);color:var(--crema);border-radius:24px;padding:18px 22px;display:flex;flex-direction:column;gap:4px}
+.sede small{font-weight:700;letter-spacing:2px;font-size:12px;color:var(--amarillo,#ECBE48)}
+.sede h3{margin:0;font-size:22px;color:var(--crema)}
+.sede p{margin:0;font-size:15px;opacity:.9}
+.sede .btn{margin-top:10px;align-self:flex-start;min-height:46px;padding:10px 20px;font-size:16px}
 .puntos .mas{margin:20px 0 0;font-size:15px;color:var(--tinta)}
 .puntos .mas a{color:var(--tinta);font-weight:700}
 .elige-ciudad{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 6px;font-weight:700;font-size:15px}
@@ -195,8 +201,9 @@ body.con-barra{padding-bottom:96px}
 <section class="puntos" id="donde" hidden>
   <div class="envoltura">
     <h2>Dónde encontrar Crunchitos</h2>
-    <p class="intro">Pásate por tus snacks deshidratados a estos lugares en <span data-ciudad>Chihuahua</span>.</p>
+    <div class="sedes" id="sedes" hidden></div>
     <div class="elige-ciudad" hidden></div>
+    <p class="intro">Pásate por tus snacks deshidratados a estos lugares en <span data-ciudad>Chihuahua</span>.</p>
     <div class="lista-puntos" id="puntos"></div>
     <p class="mas" id="sin-puntos" hidden style="font-weight:600">Todavía no hay tiendas en <span data-ciudad></span>, pero te los llevamos a domicilio.</p>
     <p class="mas" style="margin-top:24px;font-weight:600">¿No te queda cerca? <a href="#sabores">Te los llevamos a partir de <span data-minimo>10</span> bolsas</a>.</p>
@@ -433,6 +440,14 @@ body.con-barra{padding-bottom:96px}
       el.innerHTML = "<span>¿En qué ciudad estás?</span>" + CIUDADES.map(function (x) { return '<button type="button" data-ciudad-id="' + esc(x.id) + '" aria-pressed="' + (x.id === ciudadSel) + '">' + esc(x.nombre) + "</button>"; }).join("");
     });
     document.querySelectorAll("[data-ciudad]").forEach(function (e) { e.textContent = nomCiudad(); });
+    // Sedes (13 dic 2026): una tarjeta por ciudad con su WhatsApp principal.
+    var telBonito = function (w) { var d = String(w || "").replace(/\D/g, "").replace(/^52/, ""); return /^(33|55|81)/.test(d) ? d.slice(0, 2) + " " + d.slice(2, 6) + " " + d.slice(6) : d.slice(0, 3) + " " + d.slice(3, 6) + " " + d.slice(6); };
+    var sd = document.getElementById("sedes");
+    sd.hidden = !varias;
+    sd.innerHTML = CIUDADES.filter(function (x) { return x.whatsapp; }).map(function (x) {
+      return '<article class="sede"><small>SEDE</small><h3>📍 ' + esc(x.nombre) + "</h3><p>WhatsApp " + esc(telBonito(x.whatsapp)) + "</p>" +
+        '<a class="btn btn-wa" href="https://wa.me/' + esc(String(x.whatsapp).replace(/\D/g, "")) + "?text=" + encodeURIComponent("Hola, vengo de crunchitos.mx 🙌 Quiero Crunchitos en " + x.nombre + ".") + '" target="_blank" rel="noopener">Escríbenos por WhatsApp</a></article>';
+    }).join("");
     var pts = PUNTOS.filter(function (x) { return !varias || (x.ciudad || "chihuahua") === ciudadSel; });
     document.getElementById("puntos").innerHTML = pts.map(function (x) {
       var mapa = x.mapa || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(x.nombre + " " + x.direccion + " " + nomCiudad());

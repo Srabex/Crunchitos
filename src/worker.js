@@ -279,6 +279,14 @@ async function db(env) {
       env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_entrada_pago', '1')"),
     ]);
   }
+  // 13 dic 2026 (Sebas): Guadalajara ya sale en la página como sede, con el WhatsApp de las etiquetas de GDL (33 1760 8242).
+  if (!(await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'mig_gdl_publica'").first())) {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE ciudades SET publica = 1 WHERE id = 'guadalajara'"),
+      env.DB.prepare("UPDATE ciudades SET whatsapp = '523317608242' WHERE id = 'guadalajara' AND whatsapp = ''"),
+      env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_gdl_publica', '1')"),
+    ]);
+  }
   // 7 dic 2026: WhatsApp nuevo solo de Crunchitos (614 405 0022) en vez del de Sebas.
   if (!(await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'mig_wa_crunchitos'").first())) {
     const fa = await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'ajustes'").first();
