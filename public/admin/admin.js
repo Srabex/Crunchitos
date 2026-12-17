@@ -119,6 +119,8 @@
       sel.addEventListener("change", poner); poner();
     });
   }
+  // Ventas que vienen de un apartado con anticipo: su antmetodo es del anticipo (eso ya se manda a la cuenta aparte), no de toda la venta.
+  function gruposConAnticipo() { var o = {}; D.movimientos.forEach(function (m) { if (m.anticipo > 0) o[m.grupo] = true; }); return o; }
   // Cómo se pagó una venta directa: lo que diga cualquier renglón del grupo ('' = efectivo, ventas de antes).
   function metodoG(g) { var m = (g.items || []).find(function (x) { return x.antmetodo; }); return m ? m.antmetodo : "efectivo"; }
   // Comprobante por grupo (anticipo de apartado o venta directa): subir / ver / cambiar.
@@ -470,7 +472,7 @@
     var deudas = Object.keys(debe);
     // ¿Quién tiene el dinero? (en teoría): lo que cobró cada quien − gastos de caja que registró.
     var tiene = {}, sumT = function (p, v) { if (!p) return; tiene[p] = (tiene[p] || 0) + v; };
-    D.movimientos.forEach(function (m) { if (m.tipo === "venta" && !m.consigna) sumT(m.antmetodo === "transferencia" ? "cuenta" : m.quien, m.cantidad * m.precio); if (m.tipo === "apartado" && m.anticipo) sumT(m.antmetodo === "transferencia" ? "cuenta" : m.quien, Number(m.anticipo) || 0); if (m.tipo === "venta" && !m.consigna && m.anticipo && m.antmetodo === "transferencia") { sumT(m.quien, -(Number(m.anticipo) || 0)); sumT("cuenta", Number(m.anticipo) || 0); } });
+    var conAnt = gruposConAnticipo(); D.movimientos.forEach(function (m) { if (m.tipo === "venta" && !m.consigna) sumT(m.antmetodo === "transferencia" && !conAnt[m.grupo] ? "cuenta" : m.quien, m.cantidad * m.precio); if (m.tipo === "apartado" && m.anticipo) sumT(m.antmetodo === "transferencia" ? "cuenta" : m.quien, Number(m.anticipo) || 0); if (m.tipo === "venta" && !m.consigna && m.anticipo && m.antmetodo === "transferencia") { sumT(m.quien, -(Number(m.anticipo) || 0)); sumT("cuenta", Number(m.anticipo) || 0); } });
     (D.abonos || []).forEach(function (a) { sumT(a.metodo === "transferencia" ? "cuenta" : (a.cobro || a.quien), Number(a.monto) || 0); });
     (D.gastos || []).forEach(function (g) { if (esCaja(g.pago)) sumT(dueCaja(g.pago, g.quien), -g.monto); });
     (D.entregas || []).forEach(function (e) { sumT(e.de, -(Number(e.monto) || 0)); sumT(e.a, Number(e.monto) || 0); });
@@ -1586,7 +1588,7 @@
   // ¿Quién tiene el dinero? (en teoría): por persona, mismo cálculo que en Inicio.
   function dineroPorPersona() {
     var tiene = {}, sumT = function (p, v) { if (!p) return; tiene[p] = (tiene[p] || 0) + v; };
-    D.movimientos.forEach(function (m) { if (m.tipo === "venta" && !m.consigna) sumT(m.antmetodo === "transferencia" ? "cuenta" : m.quien, m.cantidad * m.precio); if (m.tipo === "apartado" && m.anticipo) sumT(m.antmetodo === "transferencia" ? "cuenta" : m.quien, Number(m.anticipo) || 0); if (m.tipo === "venta" && !m.consigna && m.anticipo && m.antmetodo === "transferencia") { sumT(m.quien, -(Number(m.anticipo) || 0)); sumT("cuenta", Number(m.anticipo) || 0); } });
+    var conAnt = gruposConAnticipo(); D.movimientos.forEach(function (m) { if (m.tipo === "venta" && !m.consigna) sumT(m.antmetodo === "transferencia" && !conAnt[m.grupo] ? "cuenta" : m.quien, m.cantidad * m.precio); if (m.tipo === "apartado" && m.anticipo) sumT(m.antmetodo === "transferencia" ? "cuenta" : m.quien, Number(m.anticipo) || 0); if (m.tipo === "venta" && !m.consigna && m.anticipo && m.antmetodo === "transferencia") { sumT(m.quien, -(Number(m.anticipo) || 0)); sumT("cuenta", Number(m.anticipo) || 0); } });
     (D.abonos || []).forEach(function (a) { sumT(a.metodo === "transferencia" ? "cuenta" : (a.cobro || a.quien), Number(a.monto) || 0); });
     (D.gastos || []).forEach(function (g) { if (esCaja(g.pago)) sumT(dueCaja(g.pago, g.quien), -g.monto); });
     (D.entregas || []).forEach(function (e) { sumT(e.de, -(Number(e.monto) || 0)); sumT(e.a, Number(e.monto) || 0); });
@@ -1922,7 +1924,7 @@
         '<span class="fila" style="gap:6px">' + (g.tipo === "venta" || g.tipo === "entrada" || g.tipo === "consigna" || g.tipo === "apartado" ? '<button class="btn chico claro" data-precio-g="' + esc(g.grupo) + '" data-actual="' + g.precio + '" data-t="' + g.tipo + '">' + (g.tipo === "entrada" ? "Cambiar costo" : "Cambiar precio") + "</button>" : "") +
         (g.tipo === "entrada" ? '<button class="btn chico claro" data-quienpago="' + esc(g.grupo) + '" data-actual="' + esc(g.pago || "caja") + '" data-quien="' + esc(g.quien) + '">¿Quién pagó?</button>' : "") +
         (g.tipo === "consigna" ? '<button class="btn chico claro" data-recibo="' + esc(g.grupo) + '">Recibo</button>' : "") +
-        (g.tipo === "venta" && !g.consigna ? '<button class="btn chico claro" data-metodo-g="' + esc(g.grupo) + '" data-actual="' + esc(metodoG(g)) + '">' + (metodoG(g) === "transferencia" ? "🏦 Transferencia" : "💵 Efectivo") + " · cambiar</button>" : "") +
+        (g.tipo === "venta" && !g.consigna && !g.items.some(function (m) { return m.anticipo > 0; }) ? '<button class="btn chico claro" data-metodo-g="' + esc(g.grupo) + '" data-actual="' + esc(metodoG(g)) + '">' + (metodoG(g) === "transferencia" ? "🏦 Transferencia" : "💵 Efectivo") + " · cambiar</button>" : "") +
         (g.tipo === "venta" && !g.consigna ? ((D.apComp || []).indexOf(g.grupo) >= 0 ? '<button class="btn chico claro" data-apvercomp="' + esc(g.grupo) + '">📎 Ver comprobante</button>' : '<button class="btn chico claro" data-apsubircomp="' + esc(g.grupo) + '">📎 Subir comprobante</button>') : "") +
         '<button class="btn chico claro" data-nota-g="' + esc(g.grupo) + '" data-actual="' + esc(g.nota || "") + '">' + (g.nota ? "Cambiar nota" : "Poner nota") + '</button>' +
         '<button class="btn chico peligro" data-borrar="' + esc(g.grupo) + '">Borrar</button></span></div>' +
