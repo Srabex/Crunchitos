@@ -119,6 +119,8 @@
       sel.addEventListener("change", poner); poner();
     });
   }
+  // Cómo se pagó una venta directa: lo que diga cualquier renglón del grupo ('' = efectivo, ventas de antes).
+  function metodoG(g) { var m = (g.items || []).find(function (x) { return x.antmetodo; }); return m ? m.antmetodo : "efectivo"; }
   // Comprobante por grupo (anticipo de apartado o venta directa): subir / ver / cambiar.
   function ligarComprobantes(v) {
     var apComp = function (gr) {
@@ -468,7 +470,7 @@
     var deudas = Object.keys(debe);
     // ¿Quién tiene el dinero? (en teoría): lo que cobró cada quien − gastos de caja que registró.
     var tiene = {}, sumT = function (p, v) { if (!p) return; tiene[p] = (tiene[p] || 0) + v; };
-    D.movimientos.forEach(function (m) { if (m.tipo === "venta" && !m.consigna) sumT(m.quien, m.cantidad * m.precio); if (m.tipo === "apartado" && m.anticipo) sumT(m.antmetodo === "transferencia" ? "cuenta" : m.quien, Number(m.anticipo) || 0); if (m.tipo === "venta" && !m.consigna && m.anticipo && m.antmetodo === "transferencia") { sumT(m.quien, -(Number(m.anticipo) || 0)); sumT("cuenta", Number(m.anticipo) || 0); } });
+    D.movimientos.forEach(function (m) { if (m.tipo === "venta" && !m.consigna) sumT(m.antmetodo === "transferencia" ? "cuenta" : m.quien, m.cantidad * m.precio); if (m.tipo === "apartado" && m.anticipo) sumT(m.antmetodo === "transferencia" ? "cuenta" : m.quien, Number(m.anticipo) || 0); if (m.tipo === "venta" && !m.consigna && m.anticipo && m.antmetodo === "transferencia") { sumT(m.quien, -(Number(m.anticipo) || 0)); sumT("cuenta", Number(m.anticipo) || 0); } });
     (D.abonos || []).forEach(function (a) { sumT(a.metodo === "transferencia" ? "cuenta" : (a.cobro || a.quien), Number(a.monto) || 0); });
     (D.gastos || []).forEach(function (g) { if (esCaja(g.pago)) sumT(dueCaja(g.pago, g.quien), -g.monto); });
     (D.entregas || []).forEach(function (e) { sumT(e.de, -(Number(e.monto) || 0)); sumT(e.a, Number(e.monto) || 0); });
@@ -826,6 +828,7 @@
       var esCons = f.tipo === "consigna", esAp = f.tipo === "apartado";
       if (esAp) h += '<label style="display:flex;flex-direction:row;gap:10px;align-items:flex-start;margin:0 0 12px;font-weight:600;cursor:pointer"><input type="checkbox" id="fporllegar" style="width:22px;height:22px;min-height:0;flex:none;margin:2px 0 0;padding:0"' + (f.porllegar ? " checked" : "") + '><span>📦 Sobre pedido: todavía no llega<br><small style="font-weight:400;color:var(--suave)">Para vender antes de que llegue la mercancía (ej. vending). No te quita de tus disponibles. Cuando llegue, en Inventario → Apartados tocas «Ya llegó».</small></span></label>';
       if (esAp) h += '<label style="margin:0 0 12px">¿Ya te dio algo? (anticipo, opcional)<input id="fanticipo" inputmode="decimal" value="' + (f.anticipo || "") + '" placeholder="$0"></label>';
+      if (f.tipo === "venta") h += '<div style="margin:0 0 12px">' + formaPagoHtml("fant", f.antmetodo) + (f.antcomp ? '<div style="font-size:13px;color:var(--verde);font-weight:600">✓ Comprobante listo</div>' : "") + "</div>";
       if (esAp) h += '<div id="antpago"' + (f.anticipo > 0 ? "" : " hidden") + ' style="margin:0 0 12px">' + formaPagoHtml("fant", f.antmetodo) + (f.antcomp ? '<div style="font-size:13px;color:var(--verde);font-weight:600">✓ Comprobante listo</div>' : "") + "</div>";
       if (esAp) h += '<p class="vacio" style="margin:0 0 10px">' + (f.porllegar ? "Queda apartado para esa persona sin tocar tu bodega." : "Las bolsas quedan separadas para esa persona: ya no cuentan como disponibles, pero todavía no son venta.") + ' Cuando las entregues, en Inventario → Apartados tocas "Entregar".</p>';
       if (esCons) h += '<p class="vacio" style="margin:0 0 10px">Las bolsas salen de tu inventario pero no cuentan como vendidas. Cuando pases a cobrar, en Inventario → En consigna marcas cuántas se vendieron.</p>';
@@ -1583,7 +1586,7 @@
   // ¿Quién tiene el dinero? (en teoría): por persona, mismo cálculo que en Inicio.
   function dineroPorPersona() {
     var tiene = {}, sumT = function (p, v) { if (!p) return; tiene[p] = (tiene[p] || 0) + v; };
-    D.movimientos.forEach(function (m) { if (m.tipo === "venta" && !m.consigna) sumT(m.quien, m.cantidad * m.precio); if (m.tipo === "apartado" && m.anticipo) sumT(m.antmetodo === "transferencia" ? "cuenta" : m.quien, Number(m.anticipo) || 0); if (m.tipo === "venta" && !m.consigna && m.anticipo && m.antmetodo === "transferencia") { sumT(m.quien, -(Number(m.anticipo) || 0)); sumT("cuenta", Number(m.anticipo) || 0); } });
+    D.movimientos.forEach(function (m) { if (m.tipo === "venta" && !m.consigna) sumT(m.antmetodo === "transferencia" ? "cuenta" : m.quien, m.cantidad * m.precio); if (m.tipo === "apartado" && m.anticipo) sumT(m.antmetodo === "transferencia" ? "cuenta" : m.quien, Number(m.anticipo) || 0); if (m.tipo === "venta" && !m.consigna && m.anticipo && m.antmetodo === "transferencia") { sumT(m.quien, -(Number(m.anticipo) || 0)); sumT("cuenta", Number(m.anticipo) || 0); } });
     (D.abonos || []).forEach(function (a) { sumT(a.metodo === "transferencia" ? "cuenta" : (a.cobro || a.quien), Number(a.monto) || 0); });
     (D.gastos || []).forEach(function (g) { if (esCaja(g.pago)) sumT(dueCaja(g.pago, g.quien), -g.monto); });
     (D.entregas || []).forEach(function (e) { sumT(e.de, -(Number(e.monto) || 0)); sumT(e.a, Number(e.monto) || 0); });
@@ -1919,6 +1922,7 @@
         '<span class="fila" style="gap:6px">' + (g.tipo === "venta" || g.tipo === "entrada" || g.tipo === "consigna" || g.tipo === "apartado" ? '<button class="btn chico claro" data-precio-g="' + esc(g.grupo) + '" data-actual="' + g.precio + '" data-t="' + g.tipo + '">' + (g.tipo === "entrada" ? "Cambiar costo" : "Cambiar precio") + "</button>" : "") +
         (g.tipo === "entrada" ? '<button class="btn chico claro" data-quienpago="' + esc(g.grupo) + '" data-actual="' + esc(g.pago || "caja") + '" data-quien="' + esc(g.quien) + '">¿Quién pagó?</button>' : "") +
         (g.tipo === "consigna" ? '<button class="btn chico claro" data-recibo="' + esc(g.grupo) + '">Recibo</button>' : "") +
+        (g.tipo === "venta" && !g.consigna ? '<button class="btn chico claro" data-metodo-g="' + esc(g.grupo) + '" data-actual="' + esc(metodoG(g)) + '">' + (metodoG(g) === "transferencia" ? "🏦 Transferencia" : "💵 Efectivo") + " · cambiar</button>" : "") +
         (g.tipo === "venta" && !g.consigna ? ((D.apComp || []).indexOf(g.grupo) >= 0 ? '<button class="btn chico claro" data-apvercomp="' + esc(g.grupo) + '">📎 Ver comprobante</button>' : '<button class="btn chico claro" data-apsubircomp="' + esc(g.grupo) + '">📎 Subir comprobante</button>') : "") +
         '<button class="btn chico claro" data-nota-g="' + esc(g.grupo) + '" data-actual="' + esc(g.nota || "") + '">' + (g.nota ? "Cambiar nota" : "Poner nota") + '</button>' +
         '<button class="btn chico peligro" data-borrar="' + esc(g.grupo) + '">Borrar</button></span></div>' +
@@ -1931,6 +1935,16 @@
     v.innerHTML = h;
     v.querySelectorAll("[data-f]").forEach(function (b) { b.onclick = function () { filtroHist = b.getAttribute("data-f"); pintar(); }; });
     ligarComprobantes(v);
+    v.querySelectorAll("[data-metodo-g]").forEach(function (b) {
+      b.onclick = function () {
+        var nuevo = b.getAttribute("data-actual") === "transferencia" ? "efectivo" : "transferencia";
+        b.disabled = true;
+        api("POST", "/movimientos/" + b.getAttribute("data-metodo-g") + "/metodo", { metodo: nuevo }).then(function (r) {
+          b.disabled = false; if (!r.ok) { aviso(r.error || "No se pudo cambiar.", true); return; }
+          aviso(nuevo === "transferencia" ? "Listo: cuenta en 🏦 Cuenta Crunchitos" : "Listo: cuenta como efectivo de quien la registró"); cargar();
+        });
+      };
+    });
     var pn = document.getElementById("pagonuevo");
     if (pn) {
       pn.onclick = function () { var x = document.getElementById("pagobox"); x.hidden = !x.hidden; if (!x.hidden) document.getElementById("pagomonto").focus(); };

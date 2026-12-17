@@ -265,6 +265,11 @@ async function db(env) {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS comprobantes_ap (grupo TEXT PRIMARY KEY, img TEXT NOT NULL, quien TEXT NOT NULL DEFAULT '', creado INTEGER NOT NULL)").run();
     await env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('mig_porllegar', '1')").run();
   }
+  // Venta de Miriam Torres (17 dic 2026, Paquete Inicial) fue transferencia a la cuenta de Crunchitos.
+  if (!(await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'fix_miriam_17dic'").first())) {
+    await env.DB.prepare("UPDATE movimientos SET antmetodo = 'transferencia' WHERE tipo = 'venta' AND consigna = 0 AND cliente = 'Miriam Torres' AND fecha = '2026-12-17'").run();
+    await env.DB.prepare("INSERT OR REPLACE INTO meta (llave, valor) VALUES ('fix_miriam_17dic', '1')").run();
+  }
   // Comprobante de las entregas de dinero (ej. depósito de Sebas a la Cuenta Crunchitos), 9 dic 2026.
   if (!(await env.DB.prepare("SELECT valor FROM meta WHERE llave = 'mig_ent_comp'").first())) {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS comprobantes_en (entrega_id INTEGER PRIMARY KEY, img TEXT NOT NULL, quien TEXT NOT NULL DEFAULT '', creado INTEGER NOT NULL)").run();
@@ -526,11 +531,11 @@ async function guardarMovimiento(D, yo, body) {
   let anticipo = tipo === "apartado" ? Math.round((Number(body.anticipo) || 0) * 100) / 100 : 0;
   if (!Number.isFinite(anticipo) || anticipo < 0 || anticipo > 1000000) return error("Revisa el anticipo.");
   const pagoEnt = tipo === "entrada" ? await pagoDe(D, body.pago, yo) : "";
-  const antmetodo = tipo === "apartado" && anticipo > 0 ? metodoDe({ metodo: body.antmetodo }) : "";
+  const antmetodo = (tipo === "apartado" && anticipo > 0) || tipo === "venta" ? metodoDe({ metodo: body.antmetodo }) : "";
   const st = items.map((i, k) =>
     D.prepare(`INSERT INTO movimientos (grupo, tipo, producto_id, cantidad, precio, cliente, nota, quien, fecha, creado, ciudad, anticipo, pago, porllegar, antmetodo)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(grupo, tipo, i.id, i.n, precio, cliente, nota, yo, fecha, ahora, ciudad, k === 0 ? anticipo : 0, pagoEnt, porllegar, antmetodo));
-  if (tipo === "apartado" && anticipo > 0 && esImagen(body.antcomp))
+  if (((tipo === "apartado" && anticipo > 0) || tipo === "venta") && esImagen(body.antcomp))
     st.push(D.prepare("INSERT OR REPLACE INTO comprobantes_ap (grupo, img, quien, creado) VALUES (?,?,?,?)").bind(grupo, body.antcomp, yo, ahora));
   if (tipo === "consigna") {
     let tel = String(body.telefono ?? "").replace(/\D/g, "");
@@ -904,6 +909,12 @@ async function api(req, env, url) {
   const mLlego = /^\/movimientos\/(g-[\w-]+)\/llego$/.exec(ruta);
   if (mLlego && metodo === "POST") {
     await D.prepare("UPDATE movimientos SET porllegar = 0 WHERE grupo = ? AND tipo = 'apartado'").bind(mLlego[1]).run();
+    return json({ ok: true });
+  }
+  // ¿Cómo pagó? de una venta directa (efectivo | transferencia a la cuenta de Crunchitos).
+  const mVMet = /^\/movimientos\/(g-[\w-]+)\/metodo$/.exec(ruta);
+  if (mVMet && metodo === "POST") {
+    await D.prepare("UPDATE movimientos SET antmetodo = ? WHERE grupo = ? AND tipo = 'venta' AND consigna = 0").bind(metodoDe(body), mVMet[1]).run();
     return json({ ok: true });
   }
   // Comprobante del anticipo de un apartado.
