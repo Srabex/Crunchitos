@@ -119,6 +119,35 @@
       sel.addEventListener("change", poner); poner();
     });
   }
+  // Comprobante por grupo (anticipo de apartado o venta directa): subir / ver / cambiar.
+  function ligarComprobantes(v) {
+    var apComp = function (gr) {
+      var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+      inp.onchange = function () {
+        aviso("Subiendo comprobante…");
+        leerComprobante(inp).then(function (img) {
+          if (!img) { aviso("No se pudo leer la imagen.", true); return; }
+          api("POST", "/movimientos/" + gr + "/comprobante", { img: img }).then(function (r) { if (!r.ok) { aviso(r.error || "No se pudo subir.", true); return; } aviso("Comprobante guardado"); cargar(); });
+        });
+      };
+      inp.click();
+    };
+    v.querySelectorAll("[data-apsubircomp]").forEach(function (b) { b.onclick = function () { apComp(b.getAttribute("data-apsubircomp")); }; });
+    v.querySelectorAll("[data-apvercomp]").forEach(function (b) {
+      b.onclick = function () {
+        var gr = b.getAttribute("data-apvercomp"); b.disabled = true;
+        api("GET", "/movimientos/" + gr + "/comprobante").then(function (r) {
+          b.disabled = false; if (!r.ok) { aviso(r.error || "No se pudo abrir.", true); return; }
+          var o = document.createElement("div");
+          o.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px";
+          o.innerHTML = '<img src="' + r.img + '" style="max-width:100%;max-height:80vh;border-radius:10px;background:#fff" alt="Comprobante"><div class="fila" style="gap:8px"><a class="btn chico claro" download="comprobante.jpg" href="' + r.img + '">Descargar</a><button class="btn chico claro" data-cambiar>Cambiar</button><button class="btn chico" data-cerrar>Cerrar</button></div>';
+          document.body.appendChild(o);
+          o.onclick = function (e) { if (e.target === o || e.target.hasAttribute("data-cerrar")) o.remove(); };
+          o.querySelector("[data-cambiar]").onclick = function () { o.remove(); apComp(gr); };
+        });
+      };
+    });
+  }
   function leerComprobante(input) {
     var f = input && input.files && input.files[0];
     return f ? achicarFoto(f, 1400, 0.8).catch(function () { return ""; }) : Promise.resolve("");
@@ -1087,32 +1116,7 @@
         });
       };
     });
-    var apComp = function (gr) {
-      var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
-      inp.onchange = function () {
-        aviso("Subiendo comprobante…");
-        leerComprobante(inp).then(function (img) {
-          if (!img) { aviso("No se pudo leer la imagen.", true); return; }
-          api("POST", "/movimientos/" + gr + "/comprobante", { img: img }).then(function (r) { if (!r.ok) { aviso(r.error || "No se pudo subir.", true); return; } aviso("Comprobante guardado"); cargar(); });
-        });
-      };
-      inp.click();
-    };
-    v.querySelectorAll("[data-apsubircomp]").forEach(function (b) { b.onclick = function () { apComp(b.getAttribute("data-apsubircomp")); }; });
-    v.querySelectorAll("[data-apvercomp]").forEach(function (b) {
-      b.onclick = function () {
-        var gr = b.getAttribute("data-apvercomp"); b.disabled = true;
-        api("GET", "/movimientos/" + gr + "/comprobante").then(function (r) {
-          b.disabled = false; if (!r.ok) { aviso(r.error || "No se pudo abrir.", true); return; }
-          var o = document.createElement("div");
-          o.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px";
-          o.innerHTML = '<img src="' + r.img + '" style="max-width:100%;max-height:80vh;border-radius:10px;background:#fff" alt="Comprobante"><div class="fila" style="gap:8px"><a class="btn chico claro" download="comprobante-anticipo.jpg" href="' + r.img + '">Descargar</a><button class="btn chico claro" data-cambiar>Cambiar</button><button class="btn chico" data-cerrar>Cerrar</button></div>';
-          document.body.appendChild(o);
-          o.onclick = function (e) { if (e.target === o || e.target.hasAttribute("data-cerrar")) o.remove(); };
-          o.querySelector("[data-cambiar]").onclick = function () { o.remove(); apComp(gr); };
-        });
-      };
-    });
+    ligarComprobantes(v);
     v.querySelectorAll("[data-entregar]").forEach(function (b) {
       b.onclick = function () {
         if (b.hasAttribute("data-pl") && b.getAttribute("data-ok") !== "1") {
@@ -1915,6 +1919,7 @@
         '<span class="fila" style="gap:6px">' + (g.tipo === "venta" || g.tipo === "entrada" || g.tipo === "consigna" || g.tipo === "apartado" ? '<button class="btn chico claro" data-precio-g="' + esc(g.grupo) + '" data-actual="' + g.precio + '" data-t="' + g.tipo + '">' + (g.tipo === "entrada" ? "Cambiar costo" : "Cambiar precio") + "</button>" : "") +
         (g.tipo === "entrada" ? '<button class="btn chico claro" data-quienpago="' + esc(g.grupo) + '" data-actual="' + esc(g.pago || "caja") + '" data-quien="' + esc(g.quien) + '">¿Quién pagó?</button>' : "") +
         (g.tipo === "consigna" ? '<button class="btn chico claro" data-recibo="' + esc(g.grupo) + '">Recibo</button>' : "") +
+        (g.tipo === "venta" && !g.consigna ? ((D.apComp || []).indexOf(g.grupo) >= 0 ? '<button class="btn chico claro" data-apvercomp="' + esc(g.grupo) + '">📎 Ver comprobante</button>' : '<button class="btn chico claro" data-apsubircomp="' + esc(g.grupo) + '">📎 Subir comprobante</button>') : "") +
         '<button class="btn chico claro" data-nota-g="' + esc(g.grupo) + '" data-actual="' + esc(g.nota || "") + '">' + (g.nota ? "Cambiar nota" : "Poner nota") + '</button>' +
         '<button class="btn chico peligro" data-borrar="' + esc(g.grupo) + '">Borrar</button></span></div>' +
         (g.tipo === "apartado" && g.anticipo ? '<div class="cobro ok">💵 Ya dio <b>' + pesos(g.anticipo) + "</b> de anticipo · resta " + pesos(Math.max(0, n * g.precio - g.anticipo)) + "</div>" : "") +
@@ -1925,6 +1930,7 @@
     else if (filtroHist !== "pagos") h += gs.length ? gs.slice(0, 200).map(tarjetaMov).join("") : '<p class="vacio">No hay movimientos.</p>';
     v.innerHTML = h;
     v.querySelectorAll("[data-f]").forEach(function (b) { b.onclick = function () { filtroHist = b.getAttribute("data-f"); pintar(); }; });
+    ligarComprobantes(v);
     var pn = document.getElementById("pagonuevo");
     if (pn) {
       pn.onclick = function () { var x = document.getElementById("pagobox"); x.hidden = !x.hidden; if (!x.hidden) document.getElementById("pagomonto").focus(); };
